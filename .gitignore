@@ -1,0 +1,15 @@
+.devserver/
+node_modules/
+vendor/
+vendor-bin/*/vendor/
+build/
+js/*
+css/*
+!js/.gitkeep
+!css/.gitkeep
+.php-cs-fixer.cache
+.phpunit.cache/
+.DS_Store
+*.key
+*.csr
+*.crt

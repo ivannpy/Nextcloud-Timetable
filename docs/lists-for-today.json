@@ -1,0 +1,48 @@
+{
+	"names": [
+		{ "name": "17 de diciembre de 2026", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-12-17" },
+		{ "name": "17 de Diciembre  del 2026 (2)", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-12-17" },
+		{ "name": "16 de diciembre, compras", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-12-16" },
+		{ "name": "1 de setiembre", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-09-01" },
+		{ "name": "2 de enero", "createdAt": "2026-12-17T18:00:00Z", "day": "2027-01-02" },
+		{ "name": "30 de diciembre", "createdAt": "2027-01-02T18:00:00Z", "day": "2026-12-30" },
+		{ "name": "29 de febrero", "createdAt": "2027-12-17T18:00:00Z", "day": "2028-02-29" },
+		{ "name": "29 de febrero", "createdAt": "2026-12-17T18:00:00Z", "day": null },
+		{ "name": "December 17, 2026", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-12-17" },
+		{ "name": "december 7", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-12-07" },
+		{ "name": "17 December 2026 (2)", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-12-17" },
+		{ "name": "2026-12-17", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-12-17" },
+		{ "name": "2026-12-17 Compras", "createdAt": "2026-12-17T18:00:00Z", "day": "2026-12-17" },
+		{ "name": "30 de febrero de 2026", "createdAt": "2026-12-17T18:00:00Z", "day": null },
+		{ "name": "2026-13-01", "createdAt": "2026-12-17T18:00:00Z", "day": null },
+		{ "name": "Compras del 17 de diciembre", "createdAt": "2026-12-17T18:00:00Z", "day": null },
+		{ "name": "17 de diciembres", "createdAt": "2026-12-17T18:00:00Z", "day": null },
+		{ "name": "December 171", "createdAt": "2026-12-17T18:00:00Z", "day": null },
+		{ "name": "17 diciembre 2026", "createdAt": "2026-12-17T18:00:00Z", "day": null },
+		{ "name": "17/12/2026", "createdAt": "2026-12-17T18:00:00Z", "day": null },
+		{ "name": "Pendientes de la semana", "createdAt": "2026-12-17T18:00:00Z", "day": null }
+	],
+	"lists": [
+		{ "id": "a", "name": "16 de diciembre de 2026", "createdAt": "2026-12-16T18:00:00Z" },
+		{ "id": "b", "name": "17 de diciembre de 2026 (2)", "createdAt": "2026-12-17T08:00:00Z" },
+		{ "id": "c", "name": "17 de diciembre de 2026", "createdAt": "2026-12-17T09:00:00Z" },
+		{ "id": "d", "name": "December 17", "createdAt": "2026-12-17T09:00:00Z" },
+		{ "id": "e", "name": "Tareas", "createdAt": "2026-12-17T20:00:00Z" },
+		{ "id": "f", "name": "18 de diciembre de 2026", "createdAt": "2026-12-17T19:00:00Z" }
+	],
+	"shown": [
+		{ "why": "the name with nothing but the date goes first", "lists": ["a", "b", "c", "e"], "today": "2026-12-17", "followsToday": true, "chosenId": null, "shownId": "c" },
+		{ "why": "then the smaller ID, if both were made at the same time", "lists": ["d", "c"], "today": "2026-12-17", "followsToday": true, "chosenId": null, "shownId": "c" },
+		{ "why": "a list with a number is enough", "lists": ["a", "b", "e"], "today": "2026-12-17", "followsToday": true, "chosenId": null, "shownId": "b" },
+		{ "why": "the chosen list is for yesterday", "lists": ["a", "c"], "today": "2026-12-17", "followsToday": true, "chosenId": "a", "shownId": "c" },
+		{ "why": "the chosen list is one of several for today", "lists": ["b", "c"], "today": "2026-12-17", "followsToday": true, "chosenId": "b", "shownId": "b" },
+		{ "why": "there is no list for today yet", "lists": ["a", "e"], "today": "2026-12-17", "followsToday": true, "chosenId": "a", "shownId": "a" },
+		{ "why": "the chosen list is not named after a day", "lists": ["a", "c", "e"], "today": "2026-12-17", "followsToday": true, "chosenId": "e", "shownId": "e" },
+		{ "why": "a list that was prepared is shown from its day on", "lists": ["c", "f"], "today": "2026-12-18", "followsToday": true, "chosenId": "c", "shownId": "f" },
+		{ "why": "nothing is chosen and there is no list for today: the newest one", "lists": ["a", "e"], "today": "2026-12-17", "followsToday": true, "chosenId": null, "shownId": "e" },
+		{ "why": "the chosen list is gone", "lists": ["a", "c", "e"], "today": "2026-12-17", "followsToday": true, "chosenId": "x", "shownId": "c" },
+		{ "why": "turned off: the chosen list stays", "lists": ["a", "c"], "today": "2026-12-17", "followsToday": false, "chosenId": "a", "shownId": "a" },
+		{ "why": "turned off and nothing is chosen: the newest one", "lists": ["a", "c", "e"], "today": "2026-12-17", "followsToday": false, "chosenId": null, "shownId": "e" },
+		{ "why": "there are no lists", "lists": [], "today": "2026-12-17", "followsToday": true, "chosenId": null, "shownId": null }
+	]
+}

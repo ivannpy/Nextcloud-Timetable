@@ -1,0 +1,14 @@
+{
+	"list": ["a", "b", "done", "c", "d"],
+	"moves": [
+		{ "why": "up, next to the tasks that the user sees", "move": "d", "after": "a", "before": "b", "result": ["a", "d", "b", "done", "c"] },
+		{ "why": "completed tasks are not shown, so they do not count as neighbors", "move": "a", "after": "b", "before": "c", "result": ["b", "a", "done", "c", "d"] },
+		{ "why": "to the top", "move": "c", "after": null, "before": "a", "result": ["c", "a", "b", "done", "d"] },
+		{ "why": "to the bottom", "move": "a", "after": "d", "before": null, "result": ["b", "done", "c", "d", "a"] },
+		{ "why": "another device deleted the task above", "move": "d", "after": "x", "before": "b", "result": ["a", "d", "b", "done", "c"] },
+		{ "why": "another device moved the two apart: the one above counts", "move": "a", "after": "d", "before": "b", "result": ["b", "done", "c", "d", "a"] },
+		{ "why": "another device deleted both neighbors", "move": "a", "after": "x", "before": "y", "result": ["a", "b", "done", "c", "d"] },
+		{ "why": "another device deleted the last one", "move": "a", "after": "x", "before": null, "result": ["a", "b", "done", "c", "d"] },
+		{ "why": "another device deleted the task", "move": "x", "after": "a", "before": "b", "result": ["a", "b", "done", "c", "d"] }
+	]
+}

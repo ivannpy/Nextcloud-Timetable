@@ -1,0 +1,121 @@
+# Changelog
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project follows [Semantic Versioning](https://semver.org/).
+
+Each version has a section **For clients** with what changed in the API and the
+file format. Every change there needs at least that version of the server, and the
+section says how a client finds out whether the server has it. "Must" marks what a
+client has to do to keep working or to not lose data. The details are in
+[docs/api.md](docs/api.md) and [docs/format.md](docs/format.md).
+
+## [Unreleased]
+
+### Security
+
+- Disabling or removing the app deletes what it keeps in the database: which timetable and list widgets show, and the switch for the list of the day. The files stay.
+- A folder that another user shared is never used as the `Timetable` folder, also on storages that do not name the owner of a folder.
+- An app password without access to the files no longer looks like an account without timetables and lists. The API says that it is not allowed.
+
+### Fixed
+
+- Other task apps that ask for many tasks at once over CalDAV get them much faster: 500 tasks took about 4.5 seconds, and now take about 0.2.
+
+### Added
+
+- The README says which data the app keeps, where, and what is left after the app or a user is removed.
+
+### For clients
+
+- **App passwords without file access:** every request of the API answers `403` with the error `not_permitted`, which already existed. Before, lists were empty with `200`, and a client could take the documents for deleted. A client must keep its copies after this answer, as after any other error. There is no sign for this in the capabilities: older servers answer with empty lists.
+- **After the app was disabled:** `chosenId` is `null` and `followsToday` is `true` again, and the active timetable is the first one by name. Clients need no change.
+- Nothing else changed in the API or the file format.
+
+## 0.4.0 - 2026-12-17
+
+### Added
+
+- The open tasks of a list can be moved: by dragging them, with the menu of a task, or with Alt and the arrow keys.
+- The order is the same in other task apps that sort by `X-APPLE-SORT-ORDER`, such as Nextcloud Tasks, in both directions.
+
+### Fixed
+
+- If the deletion of a task is undone, it goes back to its place and not to the end.
+
+### For clients
+
+- **Moving tasks:** the order of `tasks` is the order that the user sees, as before, so a move works with every server that has task lists. Now that users can change it, clients have to keep a move as an operation with the IDs of its neighbors and apply it again after `412`. The rules are in [docs/api.md](docs/api.md#moving-tasks).
+- **Show** open tasks in the order of the array, also in widgets, and completed ones by `completedAt`.
+- **Tests:** [docs/move-tasks.json](docs/move-tasks.json) has cases that every client should pass.
+- **New field** `caldavOrder` in each task. It is only for the server: clients can ignore it and leave it out. `schemaVersion` is still 1.
+
+## 0.3.0 - 2026-12-17
+
+### Added
+
+- Widgets show the task list for today: the one that is named after the current day, even if another one is newer. A pinned list with another name, such as "Shopping", stays.
+- Settings in the web interface, with a switch to turn this off. It applies to all devices of the user.
+- Task lists can be pinned to widgets in the web interface, which also marks the list that widgets show.
+
+### For clients
+
+- **List for today:** `GET /tasklists` has the new field `followsToday`, and `PUT /tasklists/settings` changes it. With it and `chosenId`, clients have to find the list to show on their own, also without a connection. The rules are in [docs/api.md](docs/api.md#the-list-for-today), and the names that stand for a day in [docs/format.md](docs/format.md#names-with-a-date).
+- **Changed:** `activeId` and `GET /tasklists/active` follow the same rules. Until now, they were the chosen list or the newest one. Send the day of the device as `today` with both requests.
+- **Changed:** the choice `null` now means "no list is pinned", and not "always the newest".
+- **Tests:** [docs/lists-for-today.json](docs/lists-for-today.json) has cases that every client should pass.
+- **Detection:** a server without `followsToday` in `GET /tasklists` is older than 0.3. Clients can use the same rules there, with the setting only on the device.
+- The file format did not change.
+
+## 0.2.0 - 2026-12-17
+
+### Added
+
+- Task lists with due dates, notes and completed tasks. A new list is named after the date when it is made.
+- Task lists in other apps, such as Nextcloud Tasks, over CalDAV
+- The timetables and lists in the navigation can be sorted. Lists that are named after a date follow that date.
+
+### Changed
+
+- The button to add a timetable now offers timetables and task lists, and the navigation groups them. Each group can be folded.
+- Timetables are in the subfolder `Timetable/Timetables` and task lists in `Timetable/Tasks`. Timetables from version 0.1 are moved on their own, without a change to their content.
+- The limit of 100 files and 8 MiB is for timetables and task lists together.
+
+### Fixed
+
+- A damaged file was reported with the ID of one of its activities if its own ID was lost. Clients could then take the timetable for deleted.
+
+### For clients
+
+Clients for 0.1.0 keep working with timetables, and do not see task lists.
+
+- **Detect:** the capability `taskListSchemaVersion` (now `1`) means that the server has everything in this section, except for the fix of `problems`, which has no sign of its own. A client must not send task lists to a server without it.
+- **New endpoints:** `GET /tasklists`, `GET|PUT|DELETE /tasklists/{id}` and `GET|PUT /tasklists/active`. ETags, conflicts, error codes and `problems` work as for timetables. The new error `invalid_task_list` comes with `400`.
+- **New format:** task lists with their own `schemaVersion`. A client must send the field `caldav` of a task back unchanged, and `null` for a new task.
+- **Conflicts in lists:** if two devices complete the same task, the first `completedAt` counts. This must not make a second copy of the list.
+- **List for widgets:** `activeId` is the list that the user chose, or else the one with the newest `createdAt`. `chosenId` is `null` if the user chose none, and `PUT /tasklists/active` with `{"id": null}` goes back to that.
+- **Shared limit:** `fileCount` in `GET /timetables` and `GET /tasklists` counts the files of both kinds, and the capability `maxFiles` is the limit. A client that counts files itself must use them.
+- **`fileName`** includes the subfolder, such as `Timetables/Term 1.json`. A client must not use it to identify a timetable.
+- **`problems[].id`** is only ever the ID of the file itself, and is missing if that is lost. A client must not take a timetable or list for deleted if a problem without `id` is new since the last list. See "Damaged files" in docs/api.md.
+- **Names with a date:** the web interface sorts a list such as "16 de diciembre de 2026" by that day and not by `createdAt`. The server does not send this order, so a client that wants the same one has to read the date from the name.
+
+## 0.1.0 - 2026-12-17
+
+### Added
+
+- Weekly view with activities as colored blocks, which can be dragged to another day or time
+- Several timetables, with an active one for widgets
+- Dashboard widget with the next activities
+- Timetables stored as JSON files in the `Timetable` folder
+- API with conflict detection for native clients
+- Spanish translation
+- Files that are damaged, too large, from a newer version or a copy of another one are reported. They are never changed, and no second file with the same ID is made.
+- Clear message if the `Timetable` folder is end-to-end encrypted, belongs to another user or is a file, instead of writing there
+
+### For clients
+
+- **Detect:** the capability `timetable` with `apiVersions` (`v1`), `schemaVersion` (`1`) and `folder`
+- **Endpoints:** `GET /timetables`, `GET|PUT|DELETE /timetables/{id}` and `GET|PUT /active`
+- **Changes** must name their version with `If-Match`, or `If-None-Match: *` for a new timetable. After `412`, a client must not drop either version without asking.
+- **Damaged files:** `problems` in the list has a `reason` and, if it can be read, the `id`. Requests for that `id` fail with `503`. A client must keep its copy then.
+- **Folder that can not be used:** `409` with `folder_encrypted`, `folder_shared` or `folder_blocked`. A client must keep its copies and tell the user.
+- **Try again later:** `423`, `429` and `503`. With `507`, the storage is full or a limit was reached.

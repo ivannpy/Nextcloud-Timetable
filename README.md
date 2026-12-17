@@ -1,0 +1,87 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Timetable contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+# Timetable
+
+A Nextcloud app for activities that repeat every week, such as classes, work or
+sports: colored blocks that you can drag to another day or time, several
+timetables, and a dashboard widget with what comes next. Next to them there are
+simple task lists, which start with the date as their name.
+
+Each timetable and each list is one JSON file in the `Timetable` folder of the
+user. There is nothing in the database except what widgets show, so a
+backup of the files is a complete backup. Native clients use the same API as the
+web interface, and other task apps can use the lists over CalDAV.
+
+- [File format](docs/format.md)
+- [API for clients](docs/api.md), also as [OpenAPI](openapi.json)
+- [Changes for clients](CHANGELOG.md) in each version
+- [How to publish a release](docs/publicar.md) (in Spanish)
+
+Supports Nextcloud 33 to 35 with PHP 8.2 to 8.5.
+
+## Encryption
+
+| Encryption of Nextcloud | Timetable |
+| --- | --- |
+| None | Works |
+| Server-side, with the master key (the default) | Works |
+| Server-side, with a key per user | Works only if Nextcloud knows the password of the user |
+| End-to-end, on the `Timetable` folder | Not supported |
+
+- **Key per user:** files can not be read after a login without a password, such
+  as single sign-on, or after an administrator resets the password. The app
+  reports them as unreadable and leaves them as they are.
+- **End-to-end:** only the devices of the user have the keys, so the server can
+  not read the files. The app says so and never writes into such a folder.
+  Other folders can be end-to-end encrypted.
+
+## Privacy
+
+- **No tracking:** the app sends nothing to other servers. It has no statistics,
+  no telemetry and no fonts, scripts or pictures from other sites.
+- **What it keeps:** timetables and task lists are files in the `Timetable` folder
+  of the user. Like any other file, an administrator can read them, and they are
+  in backups, in the versions of a file and, after they are deleted, in the trash
+  bin until it is emptied.
+- **In the database:** only which timetable and which list widgets show, and the
+  switch for the list of the day. Nextcloud deletes them together with the user.
+- **In the browser:** how the lists in the navigation are sorted and folded.
+- **In the log:** errors of the storage with the name of the PHP class and the
+  message of Nextcloud, which can include the name of a file. Never the content.
+- **Other apps:** task lists are also calendars over CalDAV for the user who owns
+  them, and for nobody else. Sharing the `Timetable` folder shares the files.
+- **After removing the app:** the files stay, because they belong to the user.
+  The three settings above are deleted for all users, also when the app is only
+  disabled: widgets then show the default timetable and list again.
+
+## Development
+
+You need PHP, Composer and Node.js 24 or newer. Docker is not needed.
+
+```bash
+composer install            # PHP tools
+npm ci                      # JavaScript dependencies and tools
+npm run build               # or "npm run watch" while you work
+scripts/dev-server.sh       # downloads Nextcloud and serves it on localhost:8080
+```
+
+The server has the accounts `admin` (password `admin`) and `alice` (password
+`alice`). It lives in `.devserver/`, which you can delete at any time.
+
+```bash
+make check                  # linters, static analysis and unit tests
+npm run test:api            # API tests against the running server
+composer openapi            # updates openapi.json after a change to the API
+npm run l10n                # updates the translations after a change to l10n/*.json
+```
+
+Every change goes into the [changelog](CHANGELOG.md) together with the code. If it
+affects the API or the file format, also describe it there under "For clients",
+because the native clients are in another repository and follow that section.
+
+## License
+
+[AGPL-3.0-or-later](LICENSE)

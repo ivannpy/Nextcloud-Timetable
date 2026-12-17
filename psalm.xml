@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!--
+  - SPDX-FileCopyrightText: 2026 Timetable contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<psalm xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns="https://getpsalm.org/schema/config"
+	xsi:schemaLocation="https://getpsalm.org/schema/config vendor-bin/psalm/vendor/vimeo/psalm/config.xsd"
+	errorLevel="1"
+	resolveFromConfigFile="true"
+	findUnusedBaselineEntry="true"
+	findUnusedCode="false"
+	phpVersion="8.2">
+	<projectFiles>
+		<directory name="lib"/>
+		<ignoreFiles>
+			<directory name="vendor"/>
+			<!-- Uses classes of the server that nextcloud/ocp does not include. tests/api covers it. -->
+			<directory name="lib/Dav"/>
+		</ignoreFiles>
+	</projectFiles>
+	<extraFiles>
+		<directory name="vendor/nextcloud/ocp"/>
+		<directory name="vendor/psr"/>
+	</extraFiles>
+	<stubs>
+		<file name="tests/stubs.php"/>
+	</stubs>
+	<issueHandlers>
+		<!-- Tests replace classes with mocks. -->
+		<ClassMustBeFinal errorLevel="suppress"/>
+		<!-- Untrusted input has no type until the validator has checked it. -->
+		<MixedAssignment errorLevel="suppress"/>
+	</issueHandlers>
+</psalm>
