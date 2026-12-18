@@ -44,6 +44,18 @@ Las capturas de pantalla son opcionales, pero la tienda las muestra en la lista 
 aplicaciones. Cada una es un elemento `<screenshot>` en `appinfo/info.xml` con una
 dirección HTTPS a una imagen de 2 MiB como máximo.
 
+## Uso de IA
+
+Nextcloud pide declarar el uso de IA en lo que se envía a sus repositorios
+([AI Contribution Policy](https://github.com/nextcloud/.github/blob/master/AI_POLICY.md)),
+como la solicitud del certificado:
+
+- Marca la casilla de IA de la plantilla del pull request cuando aplique.
+- La línea `Signed-off-by` (`git commit -s`) y la casilla del DCO las pone
+  siempre una persona, nunca una herramienta de IA.
+- En este repositorio, los commits con contenido asistido por IA llevan la línea
+  `Assisted-by: ClaudeCode:<modelo>` al final del mensaje.
+
 ## En cada versión
 
 1. Cambia la versión en `appinfo/info.xml` y `package.json`, y agrega una sección

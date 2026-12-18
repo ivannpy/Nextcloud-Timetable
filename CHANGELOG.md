@@ -24,6 +24,7 @@ client has to do to keep working or to not lose data. The details are in
 ### Added
 
 - The README says which data the app keeps, where, and what is left after the app or a user is removed.
+- The README says that the app was written with an AI coding assistant, as the AI policy of Nextcloud asks.
 
 ### For clients
 

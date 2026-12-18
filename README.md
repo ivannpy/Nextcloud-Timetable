@@ -82,6 +82,20 @@ Every change goes into the [changelog](CHANGELOG.md) together with the code. If 
 affects the API or the file format, also describe it there under "For clients",
 because the native clients are in another repository and follow that section.
 
+## Use of AI
+
+Most of the code, tests and documentation of this app were written with an AI
+coding assistant (Claude Code, by Anthropic), directed and reviewed by the
+author, who tested the app on a live Nextcloud server and answers for all of it.
+This follows the [AI Contribution Policy](https://github.com/nextcloud/.github/blob/master/AI_POLICY.md)
+of Nextcloud:
+
+- Commits with AI-assisted content say so with an `Assisted-by:` trailer, such as
+  `Assisted-by: ClaudeCode:<model>`. The first commit was made before this rule
+  and has none, although it was AI-assisted too.
+- Only a person signs off a commit or opens a pull request. Contributions made
+  with AI are welcome if they say so and their author understands them.
+
 ## License
 
 [AGPL-3.0-or-later](LICENSE)
