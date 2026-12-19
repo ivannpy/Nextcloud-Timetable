@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470" viewBox="0 0 760 470" role="img" aria-label="Partes de la vista de la semana" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+<!-- SPDX-FileCopyrightText: 2026 Timetable contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<rect width="760" height="470" rx="12" fill="#fff"/>
+<rect x="328" y="52" width="132" height="384" fill="#f5f5f5"/>
+<text x="130.0" y="34" text-anchor="middle" font-size="15" fill="#6b6b6b">Lunes</text>
+<text x="262.0" y="34" text-anchor="middle" font-size="15" fill="#6b6b6b">Martes</text>
+<text x="394.0" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#222">Miércoles</text>
+<text x="526.0" y="34" text-anchor="middle" font-size="15" fill="#6b6b6b">Jueves</text>
+<text x="658.0" y="34" text-anchor="middle" font-size="15" fill="#6b6b6b">Viernes</text>
+<path d="M64 52.5H724" stroke="#ededed"/><text x="56" y="56" text-anchor="end" font-size="12" fill="#6b6b6b">8:00</text>
+<path d="M64 100.5H724" stroke="#ededed"/><text x="56" y="104" text-anchor="end" font-size="12" fill="#6b6b6b">9:00</text>
+<path d="M64 148.5H724" stroke="#ededed"/><text x="56" y="152" text-anchor="end" font-size="12" fill="#6b6b6b">10:00</text>
+<path d="M64 196.5H724" stroke="#ededed"/><text x="56" y="200" text-anchor="end" font-size="12" fill="#6b6b6b">11:00</text>
+<path d="M64 244.5H724" stroke="#ededed"/><text x="56" y="248" text-anchor="end" font-size="12" fill="#6b6b6b">12:00</text>
+<path d="M64 292.5H724" stroke="#ededed"/><text x="56" y="296" text-anchor="end" font-size="12" fill="#6b6b6b">13:00</text>
+<path d="M64 340.5H724" stroke="#ededed"/><text x="56" y="344" text-anchor="end" font-size="12" fill="#6b6b6b">14:00</text>
+<path d="M64 388.5H724" stroke="#ededed"/><text x="56" y="392" text-anchor="end" font-size="12" fill="#6b6b6b">15:00</text>
+<path d="M64 436.5H724" stroke="#ededed"/><path d="M64.5 52V436" stroke="#ededed"/><path d="M196.5 52V436" stroke="#ededed"/><path d="M328.5 52V436" stroke="#ededed"/><path d="M460.5 52V436" stroke="#ededed"/><path d="M592.5 52V436" stroke="#ededed"/><path d="M724.5 52V436" stroke="#ededed"/><g ><rect x="65.0" y="53" width="130.0" height="94" rx="8" fill="#0072b1"/><text x="73.0" y="71" font-size="14" font-weight="700" fill="#fff">Cálculo</text><text x="73.0" y="88" font-size="12" fill="#fff">8:00 – 10:00</text></g>
+<g ><rect x="329.0" y="53" width="130.0" height="94" rx="8" fill="#0072b1"/><text x="337.0" y="71" font-size="14" font-weight="700" fill="#fff">Cálculo</text><text x="337.0" y="88" font-size="12" fill="#fff">8:00 – 10:00</text></g>
+<g ><rect x="197.0" y="101" width="130.0" height="70.0" rx="8" fill="#2e7d32"/><text x="205.0" y="119" font-size="14" font-weight="700" fill="#fff">Física</text><text x="205.0" y="136" font-size="12" fill="#fff">9:00 – 10:30</text></g>
+<g ><rect x="461.0" y="101" width="130.0" height="70.0" rx="8" fill="#2e7d32"/><text x="469.0" y="119" font-size="14" font-weight="700" fill="#fff">Física</text><text x="469.0" y="136" font-size="12" fill="#fff">9:00 – 10:30</text></g>
+<g ><rect x="65.0" y="293" width="130.0" height="70.0" rx="8" fill="#f9a825"/><text x="73.0" y="311" font-size="14" font-weight="700" fill="#000">Gimnasio</text><text x="73.0" y="328" font-size="12" fill="#000">13:00 – 14:30</text></g>
+<g ><rect x="329.0" y="293" width="130.0" height="70.0" rx="8" fill="#f9a825"/><text x="337.0" y="311" font-size="14" font-weight="700" fill="#000">Gimnasio</text><text x="337.0" y="328" font-size="12" fill="#000">13:00 – 14:30</text></g>
+<g ><rect x="593.0" y="149" width="64.0" height="94" rx="8" fill="#c62828"/><text x="601.0" y="167" font-size="14" font-weight="700" fill="#fff">Taller</text><text x="601.0" y="184" font-size="12" fill="#fff">10:00 –</text><text x="601.0" y="199" font-size="12" fill="#fff">12:00</text></g>
+<g ><rect x="659.0" y="197" width="64.0" height="94" rx="8" fill="#6a1b9a"/><text x="667.0" y="215" font-size="14" font-weight="700" fill="#fff">Inglés</text><text x="667.0" y="232" font-size="12" fill="#fff">11:00 –</text><text x="667.0" y="247" font-size="12" fill="#fff">13:00</text></g>
+<g opacity="0.4"><rect x="197.0" y="245" width="130.0" height="70.0" rx="8" fill="#007680"/><text x="205.0" y="263" font-size="14" font-weight="700" fill="#fff">Lectura</text><text x="205.0" y="280" font-size="12" fill="#fff">12:00 – 13:30</text></g>
+<defs><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-opacity="0.35"/></filter></defs><g filter="url(#s)"><rect x="461.0" y="269.0" width="130.0" height="70.0" rx="8" fill="#007680"/><text x="469.0" y="287.0" font-size="14" font-weight="700" fill="#fff">Lectura</text><text x="469.0" y="304.0" font-size="12" fill="#fff">12:30 – 14:00</text></g>
+<rect x="328" y="214.2" width="132" height="2" fill="#c90000"/><circle cx="328" cy="215.2" r="4" fill="#c90000"/>
+<circle cx="344" cy="29" r="10" fill="#222"/><text x="344" y="33" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">1</text>
+<circle cx="180" cy="70" r="10" fill="#222"/><text x="180" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">2</text>
+<circle cx="444" cy="215.2" r="10" fill="#222"/><text x="444" y="219.2" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">3</text>
+<circle cx="691.0" cy="172.0" r="10" fill="#222"/><text x="691.0" y="176.0" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">4</text>
+<circle cx="312" cy="294" r="10" fill="#222"/><text x="312" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">5</text>
+<circle cx="576" cy="322.0" r="10" fill="#222"/><text x="576" y="326.0" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">6</text>
+<circle cx="20" cy="412" r="10" fill="#222"/><text x="20" y="416" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">7</text>
+</svg>

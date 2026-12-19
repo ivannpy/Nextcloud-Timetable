@@ -26,7 +26,7 @@
 - **Widget para el panel:** tus próximas actividades, también en los widgets del panel de las aplicaciones móviles de Nextcloud.
 - **Tus archivos:** cada horario y cada lista es un archivo JSON legible en la carpeta *Timetable* de tu cuenta.
 - **Pensada para sincronizar:** una API documentada, con detección de conflictos, para clientes nativos.]]></description>
-	<version>0.4.0</version>
+	<version>0.5.0</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author>Iván Reyes</author>
 	<namespace>Timetable</namespace>

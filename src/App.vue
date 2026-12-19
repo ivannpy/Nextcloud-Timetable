@@ -8,6 +8,7 @@ import { mdiCalendarClock, mdiCalendarPlus, mdiCheckboxMarkedOutline, mdiCheckCi
 import { getCapabilities } from '@nextcloud/capabilities'
 import { showError, showInfo, showUndo } from '@nextcloud/dialogs/toast'
 import { translate as t } from '@nextcloud/l10n'
+import { useIsDarkTheme } from '@nextcloud/vue/composables/useIsDarkTheme'
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -37,6 +38,7 @@ import { applyEdit, copyTimetable, createActivity, createSession, createTimetabl
 import { LIST_ORDERS, TIMETABLE_ORDERS } from './utils/order.js'
 import { readSetting, writeSetting } from './utils/settings.js'
 import { completeTask, createTask, createTaskList, dateName, MAX_TASKS, moveTask, putTask, removeTasks, restoreTasks, timestamp } from './utils/tasks.js'
+import { themeVariables } from './utils/theme.js'
 import { dayName, defaultFirstDay, formatTime, isoDay } from './utils/time.js'
 
 const { timetables: store, taskLists: listStore } = useStores()
@@ -81,6 +83,19 @@ const orderNames = {
 const PLAIN = { escape: false, sanitize: false }
 
 const isMobile = useIsMobile()
+
+const isDark = useIsDarkTheme()
+/* On the body, because dialogs and menus are not inside of the app. */
+watch(() => themeVariables(isDark.value), (variables) => {
+	for (const [name, value] of Object.entries(variables)) {
+		if (value === null) {
+			document.body.style.removeProperty(name)
+		} else {
+			document.body.style.setProperty(name, value)
+		}
+	}
+}, { immediate: true })
+
 /** Administrators can turn the trash bin off. */
 const hasTrashBin = getCapabilities().files?.undelete === true
 

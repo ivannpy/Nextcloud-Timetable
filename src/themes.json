@@ -1,0 +1,138 @@
+{
+	"classic": {
+		"colors": [
+			"#c62828",
+			"#c43e00",
+			"#f9a825",
+			"#2e7d32",
+			"#007680",
+			"#0072b1",
+			"#283593",
+			"#6a1b9a",
+			"#ad1457",
+			"#5d4037",
+			"#546e7a"
+		],
+		"accent": null,
+		"background": null
+	},
+	"pastel": {
+		"colors": [
+			"#f8a4a1",
+			"#f9bb92",
+			"#f6e193",
+			"#a1dca2",
+			"#97ddd8",
+			"#82c7f0",
+			"#a0adeb",
+			"#c59fe1",
+			"#f4b6d2",
+			"#ceb196",
+			"#c1ccd7"
+		],
+		"accent": { "light": "#6355a2", "dark": "#a39add" },
+		"background": { "light": "#f6f6ff", "dark": "#1d1b28" }
+	},
+	"vivid": {
+		"colors": [
+			"#f22a36",
+			"#fa7c20",
+			"#f9cc21",
+			"#3bbc4a",
+			"#1dcbbc",
+			"#1899ec",
+			"#3250f0",
+			"#a347ef",
+			"#f41f94",
+			"#a06024",
+			"#6e8398"
+		],
+		"accent": { "light": "#2e48e9", "dark": "#7fa0fd" },
+		"background": { "light": "#f3f7ff", "dark": "#181d29" }
+	},
+	"ocean": {
+		"colors": [
+			"#095475",
+			"#2584b2",
+			"#74c4e3",
+			"#0b736a",
+			"#37a69a",
+			"#8cdcd1",
+			"#1d377b",
+			"#3263c3",
+			"#7fa4ea",
+			"#526771",
+			"#b3c7d6"
+		],
+		"accent": { "light": "#0b6b95", "dark": "#64aed8" },
+		"background": { "light": "#eff8fe", "dark": "#111f27" }
+	},
+	"forest": {
+		"colors": [
+			"#235430",
+			"#3b8040",
+			"#72ba63",
+			"#b4da83",
+			"#2b635c",
+			"#529c89",
+			"#666723",
+			"#a49c38",
+			"#65452a",
+			"#a57543",
+			"#d5ba82"
+		],
+		"accent": { "light": "#277539", "dark": "#7ab582" },
+		"background": { "light": "#f2f9f2", "dark": "#152016" }
+	},
+	"sunset": {
+		"colors": [
+			"#972527",
+			"#d7352d",
+			"#f47249",
+			"#fb9f44",
+			"#f9d46b",
+			"#782c5c",
+			"#c93f76",
+			"#f290a0",
+			"#562b71",
+			"#9555b0",
+			"#885538"
+		],
+		"accent": { "light": "#af2f09", "dark": "#ed8368" },
+		"background": { "light": "#fff4f1", "dark": "#271915" }
+	},
+	"berry": {
+		"colors": [
+			"#80183d",
+			"#c8115e",
+			"#ef6a9a",
+			"#f6b5cd",
+			"#6d2073",
+			"#b135b1",
+			"#d78adb",
+			"#452e86",
+			"#7951ca",
+			"#ae94e6",
+			"#6e5c72"
+		],
+		"accent": { "light": "#ab1d72", "dark": "#e979b2" },
+		"background": { "light": "#fef4f8", "dark": "#26181f" }
+	},
+	"graphite": {
+		"colors": [
+			"#43484e",
+			"#797e85",
+			"#b4b9c0",
+			"#5e6369",
+			"#969ba2",
+			"#d2d8df",
+			"#50555b",
+			"#878d94",
+			"#c3c8d0",
+			"#6b7077",
+			"#a5aab1"
+		],
+		"accent": { "light": "#5c646f", "dark": "#9ea5af" },
+		"background": { "light": "#f5f7f9", "dark": "#1b1d1f" }
+	}
+}

@@ -15,6 +15,7 @@ import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { palette, textColor } from '../utils/color.js'
 import { createSession } from '../utils/document.js'
+import { shownColor, storedColor } from '../utils/theme.js'
 import { ALL_DAYS, dayName, sortDays } from '../utils/time.js'
 
 const props = defineProps({
@@ -45,6 +46,14 @@ const emit = defineEmits(['save', 'delete', 'close'])
 
 const form = reactive(JSON.parse(JSON.stringify(props.item)))
 const submitted = ref(false)
+/** The form keeps the color of the palette, and the user sees the one of the theme. */
+const color = computed({
+	get: () => shownColor(form.color),
+	set: (value) => {
+		form.color = storedColor(value)
+	},
+})
+const colors = palette().map(({ color, name }) => ({ color: shownColor(color), name }))
 const days = sortDays(ALL_DAYS, props.firstDay)
 const errorId = useId()
 
@@ -92,10 +101,10 @@ function save() {
 					:maxlength="100"
 					:error="nameError"
 					:helperText="nameError ? t('timetable', 'Enter a name') : ''" />
-				<NcColorPicker v-model="form.color" :palette="palette()" advancedFields>
+				<NcColorPicker v-model="color" :palette="colors" advancedFields>
 					<NcButton
 						:aria-label="t('timetable', 'Change color')"
-						:style="{ backgroundColor: form.color, color: textColor(form.color) }">
+						:style="{ backgroundColor: color, color: textColor(color) }">
 						{{ t('timetable', 'Color') }}
 					</NcButton>
 				</NcColorPicker>

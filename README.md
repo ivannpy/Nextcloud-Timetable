@@ -15,6 +15,8 @@ user. There is nothing in the database except what widgets show, so a
 backup of the files is a complete backup. Native clients use the same API as the
 web interface, and other task apps can use the lists over CalDAV.
 
+- [Features](docs/funcionalidades.md), [architecture](docs/arquitectura.md) with diagrams, and
+  [visual style guide](docs/guia-de-estilo.md) (in Spanish)
 - [File format](docs/format.md)
 - [API for clients](docs/api.md), also as [OpenAPI](openapi.json)
 - [Changes for clients](CHANGELOG.md) in each version
@@ -48,7 +50,8 @@ Supports Nextcloud 33 to 35 with PHP 8.2 to 8.5.
   bin until it is emptied.
 - **In the database:** only which timetable and which list widgets show, and the
   switch for the list of the day. Nextcloud deletes them together with the user.
-- **In the browser:** how the lists in the navigation are sorted and folded.
+- **In the browser:** how the lists in the navigation are sorted and folded, and the
+  color theme.
 - **In the log:** errors of the storage with the name of the PHP class and the
   message of Nextcloud, which can include the name of a file. Never the content.
 - **Other apps:** task lists are also calendars over CalDAV for the user who owns

@@ -11,6 +11,8 @@ client has to do to keep working or to not lose data. The details are in
 
 ## [Unreleased]
 
+## 0.5.0 - 2026-12-18
+
 ### Security
 
 - Disabling or removing the app deletes what it keeps in the database: which timetable and list widgets show, and the switch for the list of the day. The files stay.
@@ -23,13 +25,16 @@ client has to do to keep working or to not lose data. The details are in
 
 ### Added
 
+- Color themes in the settings: Classic, Pastel, Vivid, Ocean, Forest, Sunset, Berry and Graphite. A theme changes the activities, the buttons and the background at once, only in this browser. The widget of the dashboard keeps the classic colors.
 - The README says which data the app keeps, where, and what is left after the app or a user is removed.
 - The README says that the app was written with an AI coding assistant, as the AI policy of Nextcloud asks.
+- Documentation in Spanish: features, architecture with diagrams, and a visual style guide for the web interface and the native clients.
 
 ### For clients
 
 - **App passwords without file access:** every request of the API answers `403` with the error `not_permitted`, which already existed. Before, lists were empty with `200`, and a client could take the documents for deleted. A client must keep its copies after this answer, as after any other error. There is no sign for this in the capabilities: older servers answer with empty lists.
 - **After the app was disabled:** `chosenId` is `null` and `followsToday` is `true` again, and the active timetable is the first one by name. Clients need no change.
+- **Color themes:** only a matter of each client. Files still have the colors of the classic palette, and a client shows the ones of the theme in their place. Colors that are not in the palette stay as they are. The colors are in [src/themes.json](src/themes.json). When the user picks a color of a theme, store the one of the classic palette.
 - Nothing else changed in the API or the file format.
 
 ## 0.4.0 - 2026-12-17

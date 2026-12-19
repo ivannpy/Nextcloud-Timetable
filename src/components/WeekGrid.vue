@@ -9,6 +9,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDrag } from '../useDrag.js'
 import { textColor } from '../utils/color.js'
 import { dragStart, layoutWeek, suggestTimes } from '../utils/layout.js'
+import { shownColor } from '../utils/theme.js'
 import { dayName, formatTime, fromMinutes, isoDay, sortDays } from '../utils/time.js'
 
 const props = defineProps({
@@ -71,6 +72,15 @@ onBeforeUnmount(() => clearInterval(timer))
 const offset = (minutes) => `calc(${(minutes - week.value.from) / 60} * var(--hour-height))`
 
 /**
+ * @param {object} item - An activity
+ * @return {object} Its colors in the theme
+ */
+function colors(item) {
+	const backgroundColor = shownColor(item.color)
+	return { backgroundColor, color: textColor(backgroundColor) }
+}
+
+/**
  * @param {object} block - A block of the layout
  * @return {object} Its place and colors
  */
@@ -81,8 +91,7 @@ function blockStyle(block) {
 		height: `calc(${(end - start) / 60} * var(--hour-height) - 2px)`,
 		insetInlineStart: `${lane / lanes * 100}%`,
 		width: `calc(${100 / lanes}% - 2px)`,
-		backgroundColor: item.color,
-		color: textColor(item.color),
+		...colors(item),
 	}
 }
 
@@ -187,7 +196,7 @@ function addAt(day, event) {
 				:key="item.id"
 				type="button"
 				class="week__rest-item"
-				:style="{ backgroundColor: item.color, color: textColor(item.color) }"
+				:style="colors(item)"
 				@click="emit('edit', item)">
 				{{ item.name }}
 			</button>
