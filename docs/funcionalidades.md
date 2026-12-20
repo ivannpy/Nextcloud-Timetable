@@ -124,7 +124,7 @@ su lugar a la de hoy. Las reglas exactas, con los empates, están en
 En los ajustes se elige entre ocho temas, que cambian a la vez los bloques, los
 botones y el fondo: Clásico, Pastel, Vivo, Océano, Bosque, Atardecer, Frambuesa y
 Grafito. Vale solo para ese navegador y no cambia los archivos. Los colores están en
-la [guía de estilo](guia-de-estilo.md#temas).
+la guía común de [temas](../../Nextcloud-Common/temas.md).
 
 ## Widget del panel
 

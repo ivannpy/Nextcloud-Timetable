@@ -9,6 +9,16 @@ section says how a client finds out whether the server has it. "Must" marks what
 client has to do to keep working or to not lose data. The details are in
 [docs/api.md](docs/api.md) and [docs/format.md](docs/format.md).
 
+## [Unreleased]
+
+### Changed
+
+- The visual style guide (`docs/guia-de-estilo.md`) only has what is particular to Timetable: navigation, archived items, tasks, settings and file warnings. What Timetable shares with the Calendar app is in the common documentation, `Nextcloud-Common`, and the guide links to it.
+
+### For clients
+
+- Nothing changed in the API or the file format.
+
 ## 0.6.0 - 2026-12-20
 
 ### Added
