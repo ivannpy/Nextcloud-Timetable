@@ -6,13 +6,13 @@
 # Guía de estilo de Horario
 
 Lo que Horario (*Timetable*) comparte con Calendario está en la documentación común
-de la familia, en la carpeta `Nextcloud-Common`, junto a este repositorio:
+de la familia, en [Nextcloud-Common](https://github.com/ivannpy/Nextcloud-Common):
 
 | Documento común | Qué tiene |
 | --- | --- |
-| [Guía de estilo visual](../../Nextcloud-Common/guia-de-estilo.md) | Principios, colores de la interfaz, formas, tipografía, espacio, la semana, listas, widgets, iconos, interacción, textos y accesibilidad |
-| [Temas de color](../../Nextcloud-Common/temas.md) | Paleta de once colores, los ocho temas y sus reglas |
-| [Inicio de sesión](../../Nextcloud-Common/inicio-de-sesion.md) | Cómo se conectan los clientes nativos |
+| [Guía de estilo visual](https://github.com/ivannpy/Nextcloud-Common/blob/main/guia-de-estilo.md) | Principios, colores de la interfaz, formas, tipografía, espacio, la semana, listas, widgets, iconos, interacción, textos y accesibilidad |
+| [Temas de color](https://github.com/ivannpy/Nextcloud-Common/blob/main/temas.md) | Paleta de once colores, los ocho temas y sus reglas |
+| [Inicio de sesión](https://github.com/ivannpy/Nextcloud-Common/blob/main/inicio-de-sesion.md) | Cómo se conectan los clientes nativos |
 
 Aquí solo queda lo que tiene Horario y no Calendario. Si algo vale para las dos apps,
 va en la guía común y no se repite aquí. Los valores salen del código; al final se
@@ -113,5 +113,5 @@ guía común, en «Icono de la app» y «Marca».
 
 `src/themes.json` es el original de los temas para toda la familia: si cambia, se
 copia a los demás repositorios, como dice
-[temas.md](../../Nextcloud-Common/temas.md#una-sola-fuente). Si cambia un valor que
+[temas.md](https://github.com/ivannpy/Nextcloud-Common/blob/main/temas.md#una-sola-fuente). Si cambia un valor que
 está en la guía común, se cambia allá.

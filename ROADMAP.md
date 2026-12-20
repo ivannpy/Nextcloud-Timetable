@@ -197,7 +197,7 @@ Temas populares de editores y terminales cuya licencia permite usar sus colores.
 Se revisaron los archivos de licencia de cada proyecto el 19 de diciembre de 2026.
 Ninguno exige más que conservar el aviso de copyright y la licencia, así que cada
 tema nuevo lleva su crédito en `src/themes.json` (campo propuesto `source`) y en
-la guía común de [temas](../Nextcloud-Common/temas.md).
+la guía común de [temas](https://github.com/ivannpy/Nextcloud-Common/blob/main/temas.md).
 
 | Tema | Variantes | Licencia | Fuente |
 | --- | --- | --- | --- |
@@ -218,7 +218,7 @@ es comercial) y **Material Theme** (dejó de ser libre).
 
 Cómo se haría (🔜 Ahora, empezando por Solarized, Gruvbox, One y Catppuccin):
 
-- **Mismas reglas que hoy** ([temas](../Nextcloud-Common/temas.md#reglas)): once
+- **Mismas reglas que hoy** ([temas](https://github.com/ivannpy/Nextcloud-Common/blob/main/temas.md#reglas)): once
   colores distintos en el orden de la paleta clásica, acento con contraste de 4.5
   como mínimo y fondos casi blanco y casi negro. Si un color del tema original no
   llega al contraste, se ajusta su luminosidad y se anota.

@@ -18,7 +18,7 @@ interface, and other task apps can use the lists over CalDAV if the user turns i
 on in the settings.
 
 - [Features](docs/funcionalidades.md), [architecture](docs/arquitectura.md) with diagrams, and
-  [visual style guide](docs/guia-de-estilo.md) (in Spanish), with what only Timetable has. What it shares with the Calendar app is in `Nextcloud-Common`, next to this repository
+  [visual style guide](docs/guia-de-estilo.md) (in Spanish), with what only Timetable has. What it shares with the Calendar app is in [Nextcloud-Common](https://github.com/ivannpy/Nextcloud-Common)
 - [File format](docs/format.md)
 - [API for clients](docs/api.md), also as [OpenAPI](openapi.json)
 - [Changes for clients](CHANGELOG.md) in each version

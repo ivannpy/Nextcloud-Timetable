@@ -327,5 +327,5 @@ GitHub Actions ejecuta todo con PHP 8.2 a 8.5 y la API con Nextcloud 33, 34 y 35
 | Agregar un campo al formato | El validador del tipo, `ResponseDefinitions.php`, [format.md](format.md) y el número de versión |
 | Agregar una petición | El controlador del tipo; después, `composer openapi` y [api.md](api.md) |
 | Cambiar qué lista muestran los widgets | `TaskListService::active()`, `lists-for-today.json` y los clientes |
-| Cambiar cómo se ve la semana | `WeekGrid.vue`, `utils/layout.js` y la [guía de estilo común](../../Nextcloud-Common/guia-de-estilo.md) |
+| Cambiar cómo se ve la semana | `WeekGrid.vue`, `utils/layout.js` y la [guía de estilo común](https://github.com/ivannpy/Nextcloud-Common/blob/main/guia-de-estilo.md) |
 | Agregar un tipo de documento | Subclases de las cuatro clases base |

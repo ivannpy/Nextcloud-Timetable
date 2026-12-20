@@ -14,6 +14,7 @@ client has to do to keep working or to not lose data. The details are in
 ### Changed
 
 - The visual style guide (`docs/guia-de-estilo.md`) only has what is particular to Timetable: navigation, archived items, tasks, settings and file warnings. What Timetable shares with the Calendar app is in the common documentation, `Nextcloud-Common`, and the guide links to it.
+- The links to the common documentation point to its repository on GitHub, [Nextcloud-Common](https://github.com/ivannpy/Nextcloud-Common), instead of a folder next to this one.
 
 ### For clients
 
