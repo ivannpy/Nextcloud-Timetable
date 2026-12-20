@@ -149,6 +149,10 @@ abstract class DocumentService {
 			if ($existing !== null) {
 				throw new ConflictException($existing->etag);
 			}
+			if ($listing->isLocked()) {
+				// The locked file may be this document already, from an attempt whose answer got lost.
+				throw new LockedException($document['id']);
+			}
 			if (in_array($document['id'], array_column($listing->problems, 'id'), true)) {
 				throw new StorageException(StorageException::UNAVAILABLE, 'The file with this ID is damaged');
 			}
@@ -228,7 +232,10 @@ abstract class DocumentService {
 	 *
 	 * @param Listing<T> $listing
 	 */
-	protected function missing(Listing $listing, string $id): StorageException|TimetableNotFoundException {
+	protected function missing(Listing $listing, string $id): StorageException|TimetableNotFoundException|LockedException {
+		if ($listing->isLocked()) {
+			return new LockedException($id);
+		}
 		return $listing->mayHave($id)
 			? new StorageException(StorageException::UNAVAILABLE, 'Some files can not be read')
 			: new TimetableNotFoundException();

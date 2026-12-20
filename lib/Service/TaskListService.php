@@ -27,6 +27,7 @@ use OCP\Lock\LockedException;
  */
 class TaskListService extends DocumentService {
 	private const FOLLOWS_TODAY = 'follows_today';
+	private const CALDAV = 'caldav';
 
 	public function __construct(
 		TaskListStorage $storage,
@@ -84,6 +85,18 @@ class TaskListService extends DocumentService {
 
 	public function setFollowsToday(string $userId, bool $followsToday): void {
 		$this->userConfig->setValueBool($userId, Application::APP_ID, self::FOLLOWS_TODAY, $followsToday, lazy: true);
+	}
+
+	/**
+	 * Whether the lists are also calendars over CalDAV. They are off unless the user turns them on,
+	 * because the Calendar app of Nextcloud shows every calendar, also these.
+	 */
+	public function usesCalDav(string $userId): bool {
+		return $this->userConfig->getValueBool($userId, Application::APP_ID, self::CALDAV, false, lazy: true);
+	}
+
+	public function setUsesCalDav(string $userId, bool $usesCalDav): void {
+		$this->userConfig->setValueBool($userId, Application::APP_ID, self::CALDAV, $usesCalDav, lazy: true);
 	}
 
 	#[\Override]

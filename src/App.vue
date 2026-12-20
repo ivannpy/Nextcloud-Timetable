@@ -4,7 +4,7 @@
 -->
 
 <script setup>
-import { mdiCalendarClock, mdiCalendarPlus, mdiCheckboxMarkedOutline, mdiCheckCircle, mdiCog, mdiContentCopy, mdiDelete, mdiFormatListChecks, mdiPencil, mdiPin, mdiPinOff, mdiPlus, mdiSort } from '@mdi/js'
+import { mdiArchiveArrowDown, mdiArchiveArrowUp, mdiArchiveOutline, mdiCalendarClock, mdiCalendarPlus, mdiCheckboxMarkedOutline, mdiCheckCircle, mdiCog, mdiContentCopy, mdiDelete, mdiFormatListChecks, mdiPencil, mdiPin, mdiPinOff, mdiPlus, mdiSort } from '@mdi/js'
 import { getCapabilities } from '@nextcloud/capabilities'
 import { showError, showInfo, showUndo } from '@nextcloud/dialogs/toast'
 import { translate as t } from '@nextcloud/l10n'
@@ -69,6 +69,14 @@ const shownDocument = computed(() => ({ timetable: timetable.value, list: taskLi
 const openCount = (id) => listState.items.find((list) => list.id === id)?.openCount ?? 0
 const nameOf = ({ items }, id) => items.find((document) => document.id === id)?.name
 
+/** What the groups of the navigation show. Archived ones have their own group, with both kinds. */
+const timetableItems = computed(() => state.items.filter(({ archived }) => !archived))
+const listItems = computed(() => listState.items.filter(({ archived }) => !archived))
+const archivedItems = computed(() => [
+	...state.items.filter(({ archived }) => archived).map((item) => ({ ...item, isList: false })),
+	...listState.items.filter(({ archived }) => archived).map((item) => ({ ...item, isList: true })),
+])
+
 /** The groups of the navigation that the user closed */
 const closedGroups = ref(readSetting('closed-groups', []))
 
@@ -126,15 +134,15 @@ const hasActivities = computed(() => timetable.value?.activities.length > 0)
 function describe(error) {
 	const messages = {
 		conflict: t('timetable', 'It was changed on another device. Please try again.'),
-		folder_blocked: t('timetable', 'A file named "Timetable" is in the way of the folder that the app needs. Please rename it.'),
-		folder_encrypted: t('timetable', 'The "Timetable" folder is end-to-end encrypted, which this app does not support. Please rename it to use a new one.'),
-		folder_shared: t('timetable', 'The "Timetable" folder belongs to someone who shared it with you. Please rename it to use your own.'),
+		folder_blocked: t('timetable', 'A file named ".Timetable" is in the way of the folder that the app needs. Please rename it.'),
+		folder_encrypted: t('timetable', 'The ".Timetable" folder is end-to-end encrypted, which this app does not support. Please rename it to use a new one.'),
+		folder_shared: t('timetable', 'The ".Timetable" folder belongs to someone who shared it with you. Please rename it to use your own.'),
 		invalid_timetable: t('timetable', 'The timetable has too many activities, or a value is not valid.'),
 		invalid_task_list: t('timetable', 'The list has too many tasks, or a value is not valid.'),
 		limit_reached: t('timetable', 'It is too large, or there are too many timetables and lists.'),
 		locked: t('timetable', 'Another device is saving right now. Please try again.'),
 		not_found: t('timetable', 'It no longer exists.'),
-		not_permitted: t('timetable', 'The "Timetable" folder can not be accessed or changed.'),
+		not_permitted: t('timetable', 'The ".Timetable" folder can not be accessed or changed.'),
 		not_saved: t('timetable', 'It could not be saved. Your storage may be full.'),
 		unavailable: t('timetable', 'Some files can not be read right now. Please try again later.'),
 	}
@@ -293,6 +301,23 @@ function toggleGroup(group, isOpen) {
 }
 
 /**
+ * Archives a timetable or a list, or brings it back. It is only hidden in the navigation, on all devices.
+ *
+ * @param {boolean} isList - Whether it is a list
+ * @param {string} id - Its ID
+ * @param {boolean} archived - Whether it is archived now
+ */
+function setArchived(isList, id, archived) {
+	attempt(() => (isList ? listStore : store).update(id, (document) => {
+		const changed = { ...document, archived: true }
+		if (!archived) {
+			delete changed.archived
+		}
+		return changed
+	}))
+}
+
+/**
  * Creates a list that is named after today. The user can rename it later.
  */
 function addTaskList() {
@@ -340,6 +365,13 @@ function pinList(id) {
 			showInfo(t('timetable', 'Widgets show the list for today. You can change this in the settings.'))
 		}
 	})
+}
+
+/**
+ * @param {boolean} caldav - Whether the lists are also calendars over CalDAV
+ */
+function saveCalDav(caldav) {
+	attempt(() => listStore.setCalDav(caldav))
 }
 
 /**
@@ -552,6 +584,7 @@ onBeforeUnmount(() => {
 const problemTexts = {
 	duplicate_id: t('timetable', 'is a copy of another file. Use "Duplicate" instead to copy a timetable.'),
 	invalid: t('timetable', 'is damaged or does not belong there.'),
+	locked: t('timetable', 'is locked by another app right now. It shows again once that app lets go of it.'),
 	too_large: t('timetable', 'is too large.'),
 	too_many_files: t('timetable', 'was skipped, because the folder has too many files.'),
 	unreadable: t('timetable', 'could not be read.'),
@@ -588,7 +621,7 @@ const problemTexts = {
 			</div>
 			<template #list>
 				<NcAppNavigationItem
-					v-if="state.items.length"
+					v-if="timetableItems.length"
 					allowCollapse
 					forceDisplayActions
 					:name="t('timetable', 'Timetables')"
@@ -614,7 +647,7 @@ const problemTexts = {
 						</NcActionButton>
 					</template>
 					<NcAppNavigationItem
-						v-for="{ id, name } in state.items"
+						v-for="{ id, name } in timetableItems"
 						:key="id"
 						:name="name"
 						:href="`#${id}`"
@@ -643,6 +676,12 @@ const problemTexts = {
 								</template>
 								{{ t('timetable', 'Duplicate') }}
 							</NcActionButton>
+							<NcActionButton closeAfterClick @click="setArchived(false, id, true)">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiArchiveArrowDown" />
+								</template>
+								{{ t('timetable', 'Archive') }}
+							</NcActionButton>
 							<NcActionButton closeAfterClick @click="dialog = { type: 'delete', id, name: nameOf(state, id) }">
 								<template #icon>
 									<NcIconSvgWrapper :path="mdiDelete" />
@@ -653,7 +692,7 @@ const problemTexts = {
 					</NcAppNavigationItem>
 				</NcAppNavigationItem>
 				<NcAppNavigationItem
-					v-if="listState.items.length"
+					v-if="listItems.length"
 					allowCollapse
 					forceDisplayActions
 					:name="t('timetable', 'Task lists')"
@@ -679,7 +718,7 @@ const problemTexts = {
 						</NcActionButton>
 					</template>
 					<NcAppNavigationItem
-						v-for="{ id, name } in listState.items"
+						v-for="{ id, name } in listItems"
 						:key="id"
 						editable
 						:editLabel="t('timetable', 'Rename')"
@@ -702,7 +741,48 @@ const problemTexts = {
 								</template>
 								{{ id === listState.chosenId ? t('timetable', 'Unpin from widgets') : t('timetable', 'Pin to widgets') }}
 							</NcActionButton>
+							<NcActionButton closeAfterClick @click="setArchived(true, id, true)">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiArchiveArrowDown" />
+								</template>
+								{{ t('timetable', 'Archive') }}
+							</NcActionButton>
 							<NcActionButton closeAfterClick @click="dialog = { type: 'delete', isList: true, id, name: nameOf(listState, id) }">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiDelete" />
+								</template>
+								{{ t('timetable', 'Delete') }}
+							</NcActionButton>
+						</template>
+					</NcAppNavigationItem>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem
+					v-if="archivedItems.length"
+					allowCollapse
+					:name="t('timetable', 'Archived')"
+					:open="!closedGroups.includes('archived')"
+					@click="toggleGroup('archived', closedGroups.includes('archived'))"
+					@update:open="toggleGroup('archived', $event)">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiArchiveOutline" />
+					</template>
+					<NcAppNavigationItem
+						v-for="{ id, name, isList } in archivedItems"
+						:key="id"
+						:name="name"
+						:href="`#${id}`"
+						:active="id === shownDocument?.id">
+						<template #icon>
+							<NcIconSvgWrapper :path="isList ? mdiCheckboxMarkedOutline : mdiCalendarClock" />
+						</template>
+						<template #actions>
+							<NcActionButton closeAfterClick @click="setArchived(isList, id, false)">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiArchiveArrowUp" />
+								</template>
+								{{ t('timetable', 'Unarchive') }}
+							</NcActionButton>
+							<NcActionButton closeAfterClick @click="dialog = { type: 'delete', isList, id, name: nameOf(isList ? listState : state, id) }">
 								<template #icon>
 									<NcIconSvgWrapper :path="mdiDelete" />
 								</template>
@@ -741,9 +821,9 @@ const problemTexts = {
 
 			<NcLoadingIcon v-else-if="!ready" class="page__empty" :size="44" />
 
-			<div v-else class="page">
+			<div v-else class="page" :class="{ 'page--week': shown === 'timetable' }">
 				<NcNoteCard v-if="problems.length" type="warning" class="page__problems">
-					<p>{{ t('timetable', 'Some files in the "Timetable" folder are not shown:') }}</p>
+					<p>{{ t('timetable', 'Some files in the ".Timetable" folder are not shown:') }}</p>
 					<ul>
 						<li v-for="{ fileName, reason } in problems" :key="fileName">
 							<strong>{{ fileName }}</strong> {{ problemTexts[reason] }}
@@ -786,6 +866,7 @@ const problemTexts = {
 						@complete="setDone"
 						@move="(id, place) => changeList(taskList.id, (list) => moveTask(list, id, place))"
 						@edit="dialog = { type: 'task', listId: taskList.id, task: $event }"
+						@delete="deleteTasks(taskList.id, [$event])"
 						@clear="deleteTasks(taskList.id, $event)" />
 				</template>
 
@@ -820,7 +901,9 @@ const problemTexts = {
 		<SettingsDialog
 			v-if="dialog?.type === 'settings'"
 			:followsToday="listState.followsToday"
+			:caldav="listState.caldav"
 			:saving="saving || !ready"
+			@update:caldav="saveCalDav"
 			@update:followsToday="saveFollowsToday"
 			@close="dialog = null" />
 		<ActivityDialog
@@ -890,6 +973,10 @@ const problemTexts = {
 	box-sizing: border-box;
 	min-height: 100%;
 	padding: 8px 16px 16px;
+}
+
+.page--week {
+	height: 100%;
 }
 
 .page__empty {

@@ -20,7 +20,7 @@ use OCP\Capabilities\ICapability;
  */
 class Capabilities implements ICapability {
 	/**
-	 * @return array{timetable: array{apiVersions: list<string>, schemaVersion: int, folder: string, taskListSchemaVersion: int, maxFiles: int}}
+	 * @return array{timetable: array{apiVersions: list<string>, schemaVersion: int, folder: string, taskListSchemaVersion: int, maxFiles: int, archive: bool}}
 	 */
 	#[\Override]
 	public function getCapabilities(): array {
@@ -32,6 +32,8 @@ class Capabilities implements ICapability {
 				// Clients look at this to find out whether there are task lists.
 				'taskListSchemaVersion' => TaskListValidator::SCHEMA_VERSION,
 				'maxFiles' => TimetableStorage::MAX_FILES,
+				// Documents keep `archived`. Older servers drop it.
+				'archive' => true,
 			],
 		];
 	}

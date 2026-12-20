@@ -17,7 +17,7 @@ namespace OCA\Timetable\Model;
 final readonly class StoredDocument {
 	/**
 	 * @param T $document
-	 * @param string $fileName its path in the "Timetable" folder
+	 * @param string $fileName its path in the ".Timetable" folder
 	 */
 	public function __construct(
 		public array $document,

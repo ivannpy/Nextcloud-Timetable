@@ -12,6 +12,8 @@ namespace OCA\Timetable\Service;
 use OCA\Timetable\ResponseDefinitions;
 use OCP\Files\IFilenameValidator;
 use OCP\Files\IRootFolder;
+use OCP\Files\Lock\ILockManager;
+use OCP\IConfig;
 use OCP\Lockdown\ILockdownManager;
 use Psr\Log\LoggerInterface;
 
@@ -26,8 +28,10 @@ class TimetableStorage extends DocumentStorage {
 		TimetableValidator $validator,
 		LoggerInterface $logger,
 		ILockdownManager $lockdownManager,
+		IConfig $config,
+		ILockManager $lockManager,
 	) {
-		parent::__construct($rootFolder, $filenameValidator, $validator, $logger, $lockdownManager);
+		parent::__construct($rootFolder, $filenameValidator, $validator, $logger, $lockdownManager, $config, $lockManager);
 	}
 
 	#[\Override]

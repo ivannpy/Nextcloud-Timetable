@@ -84,7 +84,7 @@ El diagrama usa nombres en español. Los del archivo están en
 | Actividades simultáneas | Se reparten el ancho del día. |
 | Actividades sin hora | Salen debajo de la semana, en «Sin hora». |
 | Hora actual | Una línea roja en la columna de hoy. |
-| Horas visibles | Las que hacen falta para las actividades, con un mínimo de ocho. |
+| Horas visibles | Las 24, desplazándose. Se abre en las que hacen falta para las actividades, con un mínimo de ocho. |
 
 ## Listas de tareas
 
@@ -96,7 +96,7 @@ El diagrama usa nombres en español. Los del archivo están en
 | Mover | Arrastrando, con el menú de la tarea o con Alt y las flechas. Solo las abiertas. |
 | Deshacer | Después de eliminar una o varias tareas. Vuelven a su sitio. |
 | Orden de las listas | Por fecha, por nombre o por último cambio. Una lista que se llama como un día se ordena por ese día. |
-| Otras apps | Cada lista es también un calendario de tareas por CalDAV, por ejemplo para Nextcloud Tasks. |
+| Otras apps | Si se activa en los ajustes, cada lista es también un calendario de tareas por CalDAV, por ejemplo para Nextcloud Tasks. Viene apagado, porque entonces la app Calendario también las muestra. |
 
 ### Qué lista muestran los widgets
 
@@ -136,7 +136,7 @@ su color, el día y la hora. No hay un widget del panel para las tareas.
 
 | Situación | Qué hace la app |
 | --- | --- |
-| Copias de seguridad | Cada horario y cada lista es un archivo JSON en la carpeta `Timetable`. Copiar la carpeta basta. |
+| Copias de seguridad | Cada horario y cada lista es un archivo JSON en la carpeta oculta `.Timetable`. Copiar la carpeta basta. Archivos la muestra con «Mostrar archivos ocultos» en sus ajustes. |
 | Dos dispositivos cambian lo mismo | Ninguno pisa al otro en silencio: el segundo recibe un aviso de conflicto y aplica su cambio a la versión nueva. |
 | Archivo dañado o de una versión más nueva | Se avisa y no se toca. |
 | Eliminar | El archivo va a la papelera de Nextcloud, si está activada. |

@@ -92,8 +92,8 @@ export const timetables = resource('timetables', 'timetables', 'timetable', 'act
 export const taskLists = resource('tasklists', 'taskLists', 'taskList', 'tasklists/active')
 
 /**
- * @param {boolean} followsToday - Whether widgets switch to the list of the day
+ * @param {{followsToday?: boolean, caldav?: boolean}} settings - The settings of the lists to change
  */
-export async function setFollowsToday(followsToday) {
-	await axios.put(url('tasklists/settings'), { followsToday })
+export async function setListSettings(settings) {
+	await axios.put(url('tasklists/settings'), settings)
 }

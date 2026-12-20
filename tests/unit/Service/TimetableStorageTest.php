@@ -18,8 +18,12 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IFilenameValidator;
 use OCP\Files\IRootFolder;
+use OCP\Files\Lock\ILock;
+use OCP\Files\Lock\ILockManager;
+use OCP\Files\Lock\LockContext;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
+use OCP\IConfig;
 use OCP\IUser;
 use OCP\Lock\LockedException;
 use OCP\Lockdown\ILockdownManager;
@@ -39,6 +43,7 @@ class TimetableStorageTest extends TestCase {
 	private Folder&MockObject $subfolder;
 	private TimetableStorage $storage;
 	private bool $canAccessFiles = true;
+	private ILockManager&MockObject $lockManager;
 
 	protected function setUp(): void {
 		$this->userFolder = $this->createMock(Folder::class);
@@ -51,7 +56,10 @@ class TimetableStorageTest extends TestCase {
 		$rootFolder->method('getUserFolder')->with('alice')->willReturn($this->userFolder);
 		$lockdownManager = $this->createMock(ILockdownManager::class);
 		$lockdownManager->method('canAccessFilesystem')->willReturnCallback(fn (): bool => $this->canAccessFiles);
-		$this->storage = new TimetableStorage($rootFolder, $filenameValidator, new TimetableValidator(), new NullLogger(), $lockdownManager);
+		$config = $this->createMock(IConfig::class);
+		$this->lockManager = $this->createMock(ILockManager::class);
+		$config->method('getSystemValueString')->with('instanceid')->willReturn('oc1');
+		$this->storage = new TimetableStorage($rootFolder, $filenameValidator, new TimetableValidator(), new NullLogger(), $lockdownManager, $config, $this->lockManager);
 	}
 
 	private function file(int $id, string $name, string $content, ?int $size = null): File&MockObject {
@@ -76,7 +84,7 @@ class TimetableStorageTest extends TestCase {
 	private function folders(array $files = [], array $rootFiles = [], array $taskLists = []): void {
 		$tasks = $this->createMock(Folder::class);
 		$tasks->method('getDirectoryListing')->willReturn($taskLists);
-		$this->userFolder->method('get')->with('Timetable')->willReturn($this->folder);
+		$this->userFolder->method('get')->with('.Timetable')->willReturn($this->folder);
 		$this->folder->method('getDirectoryListing')->willReturn([$this->subfolder, $tasks, ...$rootFiles]);
 		$this->subfolder->method('getDirectoryListing')->willReturn($files);
 		$all = ['Timetables' => $this->subfolder, 'Tasks' => $tasks];
@@ -100,6 +108,49 @@ class TimetableStorageTest extends TestCase {
 		$this->userFolder->expects(self::never())->method('newFolder');
 
 		self::assertSame([], $this->storage->list('alice')->documents);
+	}
+
+	public function testHidesTheFolderOfOlderVersions(): void {
+		$old = $this->createMock(Folder::class);
+		$documents = $this->createMock(Folder::class);
+		$documents->method('getName')->willReturn('Timetables');
+		$old->method('getDirectoryListing')->willReturn([$documents]);
+		$this->userFolder->method('getPath')->willReturn('/alice/files');
+		$this->userFolder->method('get')->willReturnCallback(
+			static fn (string $name): Node => $name === 'Timetable' ? $old : throw new NotFoundException(),
+		);
+		$old->expects(self::once())->method('move')->with('/alice/files/.Timetable')->willReturn($this->folder);
+		$this->folder->method('getDirectoryListing')->willReturn([]);
+		$this->folder->method('get')->willThrowException(new NotFoundException());
+
+		self::assertSame([], $this->storage->list('alice')->documents);
+	}
+
+	public function testLeavesAFolderOfTheUserWithTheOldName(): void {
+		$old = $this->createMock(Folder::class);
+		$notes = $this->createMock(File::class);
+		$notes->method('getName')->willReturn('notes.txt');
+		$old->method('getDirectoryListing')->willReturn([$notes]);
+		$this->userFolder->method('get')->willReturnCallback(
+			static fn (string $name): Node => $name === 'Timetable' ? $old : throw new NotFoundException(),
+		);
+		$old->expects(self::never())->method('move');
+
+		self::assertNull($this->storage->list('alice')->folderId);
+	}
+
+	public function testKeepsUsingTheOldFolderIfItCanNotBeRenamed(): void {
+		$documents = $this->createMock(Folder::class);
+		$documents->method('getName')->willReturn('Timetables');
+		$this->userFolder->method('getPath')->willReturn('/alice/files');
+		$this->userFolder->method('get')->willReturnCallback(
+			fn (string $name): Node => $name === 'Timetable' ? $this->folder : throw new NotFoundException(),
+		);
+		$this->folder->method('getDirectoryListing')->willReturn([$documents]);
+		$this->folder->method('get')->willThrowException(new NotFoundException());
+		$this->folder->method('move')->willThrowException(new \OCP\Files\NotPermittedException());
+
+		self::assertNotNull($this->storage->list('alice')->folderId);
 	}
 
 	public function testFileInTheWayOfTheFolder(): void {
@@ -172,10 +223,48 @@ class TimetableStorageTest extends TestCase {
 		$file = $this->createMock(File::class);
 		$file->method('getName')->willReturn('a.json');
 		$file->method('getContent')->willThrowException(new LockedException('a.json'));
+		$this->contains($file, $this->file(2, 'b.json', self::json(['name' => 'Other'])));
+
+		$listing = $this->storage->list('alice');
+		self::assertSame(['Other'], array_map(static fn ($document): string => $document->name(), $listing->documents));
+		self::assertSame([['fileName' => 'Timetables/a.json', 'reason' => 'locked']], $listing->problems);
+		self::assertTrue($listing->isLocked());
+		self::assertTrue($listing->mayHave(Fixtures::document()['id']));
+	}
+
+	public function testSavesAFileThatAnEditorKeepsLocked(): void {
+		$file = $this->file(1, 'a.json', self::json());
 		$this->contains($file);
+		$current = $this->storage->list('alice')->documents[0];
+		$lock = $this->createMock(ILock::class);
+		$lock->method('getType')->willReturn(ILock::TYPE_APP);
+		$lock->method('getOwner')->willReturn('text');
+		$this->lockManager->method('isLockProviderAvailable')->willReturn(true);
+		$this->lockManager->method('getLocks')->with(1)->willReturn([$lock]);
+		$this->lockManager->expects(self::once())->method('runInScope')->willReturnCallback(
+			static function (LockContext $context, callable $callback) use ($file): void {
+				self::assertSame([ILock::TYPE_APP, 'text', $file], [$context->getType(), $context->getOwner(), $context->getNode()]);
+				$callback();
+			},
+		);
+		$file->expects(self::once())->method('putContent');
+
+		$this->storage->update('alice', $current, Fixtures::document(['activities' => []]));
+	}
+
+	public function testKeepsLocksOfTheUser(): void {
+		$file = $this->file(1, 'a.json', self::json());
+		$this->contains($file);
+		$current = $this->storage->list('alice')->documents[0];
+		$lock = $this->createMock(ILock::class);
+		$lock->method('getType')->willReturn(ILock::TYPE_USER);
+		$this->lockManager->method('isLockProviderAvailable')->willReturn(true);
+		$this->lockManager->method('getLocks')->willReturn([$lock]);
+		$this->lockManager->expects(self::never())->method('runInScope');
+		$file->method('putContent')->willThrowException(new LockedException('a.json'));
 
 		$this->expectException(LockedException::class);
-		$this->storage->list('alice');
+		$this->storage->update('alice', $current, Fixtures::document(['activities' => []]));
 	}
 
 	public function testListsByNameAndIgnoresOtherFiles(): void {

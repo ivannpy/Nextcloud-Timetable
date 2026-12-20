@@ -14,9 +14,11 @@ import { allThemes, setTheme, theme } from '../utils/theme.js'
 defineProps({
 	/** Whether widgets switch to the list of the day */
 	followsToday: { type: Boolean, required: true },
+	/** Whether the lists are also calendars over CalDAV */
+	caldav: { type: Boolean, required: true },
 	saving: { type: Boolean, required: true },
 })
-defineEmits(['update:followsToday', 'close'])
+defineEmits(['update:followsToday', 'update:caldav', 'close'])
 
 const isDark = useIsDarkTheme()
 /** Which colors of the palette the pictures of the themes show, from top to bottom in each column */
@@ -66,6 +68,18 @@ const PREVIEW = [[5, 2], [0, 3], [7, 4], [1, 8]]
 				{{ t('timetable', 'Show the task list for today') }}
 				<template #description>
 					{{ t('timetable', 'A list named after the current day replaces the one of another day. If you pin a list with another name, such as "Shopping", it stays. This applies to all your devices.') }}
+				</template>
+			</NcCheckboxRadioSwitch>
+		</NcAppSettingsSection>
+		<NcAppSettingsSection id="timetable-caldav" :name="t('timetable', 'Other apps')">
+			<NcCheckboxRadioSwitch
+				type="switch"
+				:modelValue="caldav"
+				:disabled="saving"
+				@update:modelValue="$emit('update:caldav', $event)">
+				{{ t('timetable', 'Show the task lists in other task apps') }}
+				<template #description>
+					{{ t('timetable', 'The lists become task calendars over CalDAV, for apps such as Nextcloud Tasks or Reminders on Apple devices. The Calendar app of Nextcloud then shows them too. This applies to all your devices.') }}
 				</template>
 			</NcCheckboxRadioSwitch>
 		</NcAppSettingsSection>

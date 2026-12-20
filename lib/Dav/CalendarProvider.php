@@ -28,7 +28,8 @@ use Sabre\DAV\Exception\ServiceUnavailable;
 /**
  * Shows each list of tasks as a CalDAV calendar, for Nextcloud Tasks, Reminders of Apple and others.
  *
- * The files stay the only copy of the data, so there is nothing to keep in sync.
+ * The files stay the only copy of the data, so there is nothing to keep in sync. Only for users who turned
+ * it on in the settings, because the Calendar app of Nextcloud would show the lists too.
  *
  * @psalm-import-type TimetableTaskList from ResponseDefinitions
  */
@@ -98,7 +99,11 @@ class CalendarProvider implements ICalendarProvider {
 	}
 
 	private function userId(string $principalUri): ?string {
-		return str_starts_with($principalUri, self::PRINCIPAL) ? substr($principalUri, strlen(self::PRINCIPAL)) : null;
+		if (!str_starts_with($principalUri, self::PRINCIPAL)) {
+			return null;
+		}
+		$userId = substr($principalUri, strlen(self::PRINCIPAL));
+		return $this->service->usesCalDav($userId) ? $userId : null;
 	}
 
 	/**

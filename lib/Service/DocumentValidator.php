@@ -45,6 +45,21 @@ abstract class DocumentValidator {
 		}
 	}
 
+	/**
+	 * Archived documents are only hidden in the lists of the clients. Only `true` is stored, so that a
+	 * document that was never archived keeps its ETag.
+	 *
+	 * @param array<array-key, mixed> $input
+	 * @return array{archived?: true}
+	 */
+	protected function archived(array $input): array {
+		$archived = $input['archived'] ?? false;
+		if (!is_bool($archived)) {
+			throw new InvalidTimetableException('archived', 'must be true or false');
+		}
+		return $archived ? ['archived' => true] : [];
+	}
+
 	public function isId(string $id): bool {
 		return preg_match(self::UUID, $id) === 1;
 	}

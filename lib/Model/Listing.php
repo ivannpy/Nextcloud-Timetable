@@ -22,11 +22,13 @@ final readonly class Listing {
 	 * @param list<StoredDocument<T>> $documents sorted by name
 	 * @param list<TimetableProblem> $problems files in the folder that could not be used
 	 * @param int $fileCount files of all kinds, which share the limit
+	 * @param ?string $folderId says which folder it is, or null if there is none yet
 	 */
 	public function __construct(
 		public array $documents,
 		public array $problems,
 		public int $fileCount,
+		public ?string $folderId = null,
 	) {
 	}
 
@@ -47,11 +49,19 @@ final readonly class Listing {
 	 */
 	public function isIncomplete(): bool {
 		foreach ($this->problems as $problem) {
-			if ($problem['reason'] === 'unreadable' || $problem['reason'] === 'too_many_files') {
+			if (in_array($problem['reason'], ['unreadable', 'too_many_files', 'locked'], true)) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether a file could not be read because it is locked. Then a document that is not listed is
+	 * most likely in it, and the request should be tried again.
+	 */
+	public function isLocked(): bool {
+		return in_array('locked', array_column($this->problems, 'reason'), true);
 	}
 
 	/**

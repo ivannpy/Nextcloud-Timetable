@@ -16,6 +16,9 @@ what is new for clients in each version.
    revoke it, so expect `401` at any time.
 2. Ask `GET /ocs/v2.php/cloud/capabilities`. If the app is installed, there is a
    `timetable` entry with `apiVersions`, `schemaVersion`, `folder` and `maxFiles`.
+   `folder` is `.Timetable` since the version after 0.5.0, and was `Timetable` before.
+   `archive` is `true` if the server keeps `archived` in documents, see
+   [the format](format.md#both).
    A server with task lists also has `taskListSchemaVersion` there.
 
 All requests use HTTP Basic authentication and the headers
@@ -36,7 +39,7 @@ All requests use HTTP Basic authentication and the headers
 | `DELETE /tasklists/{id}` | Delete a list |
 | `GET /tasklists/active` | The list that widgets show, see [below](#the-list-for-today) |
 | `PUT /tasklists/active` | Choose it. Body: `{"id": "…"}`, or `{"id": null}` for none |
-| `PUT /tasklists/settings` | Whether widgets switch to the list for today. Body: `{"followsToday": true}` |
+| `PUT /tasklists/settings` | Settings of the lists. Body: `{"followsToday": true}` for whether widgets switch to the list for today, `{"caldav": true}` for [CalDAV](#other-apps), or both. What is left out stays as it is. The answer has both |
 
 Timetables and task lists work the same way. What this page says about
 timetables is also true for lists.
@@ -102,15 +105,35 @@ timetables and task lists, but each list has only the problems of its own kind.
 So a missing timetable is not always a deleted one. It was deleted only if it is
 not in a list that has
 
-- no `unreadable` or `too_many_files` problem,
+- no `unreadable`, `too_many_files` or `locked` problem,
 - no problem with the `id` of the timetable, and
 - no problem without `id` that is new since the last list, or that was new when
   the timetable disappeared. Not even the ID is left in such a file, so it may be
   this timetable. `duplicate_id` does not count: it is an extra copy.
 
+`locked` means that the file could not be read because it is locked, for example
+while another request writes it. It has no `id`. While there is one, requests for a
+timetable that is not in the list, and new timetables, get `423` with the error
+`locked`: try again later.
+
 Keep the local copy in all other cases, and after any other error. After a `404`
 for a single timetable, get the list and decide with these rules. When the file is
 repaired, or restored from its versions, the timetable is in the list again.
+
+### A server that lost its data
+
+`folderId` in the lists of timetables and task lists says which folder the server
+uses. It is another one, or `null` if there is none, after the server lost its data
+or somebody deleted the folder. Then what is missing was not deleted one by one:
+
+- Get the list before you send changes, and compare `folderId` with the last one.
+- If it changed, keep the local copies of everything that is missing, and ask the user
+  whether to upload or to delete them. Do not upload only some of them.
+- Another device may have uploaded an older version already. So keep what only this
+  device has when you merge the two, also if it was on the old server.
+
+The server sends it since the version after 0.5.0. Without it, a list in which nothing
+of before is left is a sign of the same.
 
 Several timetables can have the same name, because two devices can make them at
 the same time. Tell them apart by `id`.
@@ -119,8 +142,8 @@ the same time. Tell them apart by `id`.
 | --- | --- |
 | `400` | The timetable or list is not valid. `field` says where. |
 | `403` | The folder can not be read or changed, or the app password has no access to the files (`not_permitted`). Keep your copies. |
-| `409` | `Timetable` is a file (`folder_blocked`), a folder of another user (`folder_shared`) or an end-to-end encrypted folder (`folder_encrypted`) |
-| `423` | Another device is saving. Try again after a moment. |
+| `409` | `.Timetable` is a file (`folder_blocked`), a folder of another user (`folder_shared`) or an end-to-end encrypted folder (`folder_encrypted`) |
+| `423` | Another device is saving, or a file is locked (see `locked` above). Try again after a moment. An editor that has the file open, such as Text, does not cause it: the server saves through its lock. |
 | `428` | Neither `If-Match` nor `If-None-Match: *` was sent |
 | `429` | More than 120 changes in a minute |
 | `503` | The storage, or a file in it, can not be read right now |
@@ -177,10 +200,15 @@ offline are sent later, and the last one wins.
 
 ## Other apps
 
-Task apps do not need this API. Every list is also a calendar for tasks (`VTODO`)
-in the CalDAV server of Nextcloud, at
+Task apps do not need this API. If the user turns it on, every list is also a
+calendar for tasks (`VTODO`) in the CalDAV server of Nextcloud, at
 `<server>/remote.php/dav/calendars/<user>/app-generated--timetable--<list id>/`.
 Apps that find calendars on their own need only the address of the server.
+
+It is off by default, because the Calendar app of Nextcloud shows every calendar,
+also these. `caldav` in the list of task lists says whether it is on, and
+`PUT /tasklists/settings` changes it. When it is off, the calendars are not there at
+all, so task apps drop their copies. The files stay as they are.
 
 They can add, change, complete and delete tasks, and rename and delete lists.
 Fields that the file format does not have, such as a priority or a reminder, are

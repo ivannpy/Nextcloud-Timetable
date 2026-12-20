@@ -32,7 +32,7 @@ function dav(method, path, headers, body) {
 		{ method, headers: { authorization, ...headers }, body },
 	)
 }
-const reset = () => dav('DELETE', 'Timetable')
+const reset = () => Promise.all([dav('DELETE', '.Timetable'), dav('DELETE', 'Timetable')])
 const fileNames = async () => (await request('GET', 'timetables')).data.timetables.map(({ fileName }) => fileName.replace('Timetables/', ''))
 
 function example(values) {
@@ -48,9 +48,22 @@ afterAll(reset)
 
 describe('API', () => {
 	it('starts empty without creating the folder', async () => {
-		expect((await request('GET', 'timetables')).data).toEqual({ activeId: null, fileCount: 0, timetables: [], problems: [] })
+		expect((await request('GET', 'timetables')).data).toEqual({ activeId: null, fileCount: 0, folderId: null, timetables: [], problems: [] })
 		expect((await request('GET', 'active')).status).toBe(404)
-		expect((await dav('PROPFIND', 'Timetable')).status).toBe(404)
+		expect((await dav('PROPFIND', '.Timetable')).status).toBe(404)
+	})
+
+	it('says if the folder is another one than before', async () => {
+		const folderId = async (path) => (await request('GET', path)).data.folderId
+		await create(example())
+		const first = await folderId('timetables')
+		expect(first).toMatch(/^[0-9a-f]{16}$/)
+		expect(await folderId('tasklists')).toBe(first)
+		await dav('DELETE', '.Timetable')
+		expect(await folderId('timetables')).toBe(null)
+		await create(example())
+		expect(await folderId('timetables')).not.toBe(first)
+		expect(await folderId('timetables')).toMatch(/^[0-9a-f]{16}$/)
 	})
 
 	it('saves and returns the same timetable', async () => {
@@ -63,7 +76,7 @@ describe('API', () => {
 		expect(status).toBe(200)
 		expect(data).toEqual(created.data)
 		expect(etag).toBe(`"${data.etag}"`)
-		expect(await (await dav('GET', 'Timetable/Timetables/Term%201.json')).json()).toEqual(timetable)
+		expect(await (await dav('GET', '.Timetable/Timetables/Term%201.json')).json()).toEqual(timetable)
 	})
 
 	it('answers 304 if nothing changed', async () => {
@@ -117,7 +130,7 @@ describe('API', () => {
 	it('keeps the name that the user gave to a file', async () => {
 		const timetable = example()
 		await create(timetable)
-		await dav('MOVE', 'Timetable/Timetables/Term%201.json', { Destination: `${SERVER}/remote.php/dav/files/${USER}/Timetable/Timetables/Mine.json` })
+		await dav('MOVE', '.Timetable/Timetables/Term%201.json', { Destination: `${SERVER}/remote.php/dav/files/${USER}/.Timetable/Timetables/Mine.json` })
 		const { data } = await request('GET', `timetables/${timetable.id}`)
 		expect((await update({ ...timetable, activities: [] }, data.etag)).status).toBe(200)
 		expect(await fileNames()).toEqual(['Mine.json'])
@@ -125,15 +138,15 @@ describe('API', () => {
 
 	it('reports files that it can not use, and leaves them alone', async () => {
 		await create(example())
-		await dav('COPY', 'Timetable/Timetables/Term%201.json', { Destination: `${SERVER}/remote.php/dav/files/${USER}/Timetable/Timetables/copy.json` })
-		await dav('PUT', 'Timetable/Timetables/broken.json', {}, '{')
+		await dav('COPY', '.Timetable/Timetables/Term%201.json', { Destination: `${SERVER}/remote.php/dav/files/${USER}/.Timetable/Timetables/copy.json` })
+		await dav('PUT', '.Timetable/Timetables/broken.json', {}, '{')
 		const { data } = await request('GET', 'timetables')
 		expect(data.timetables.map(({ fileName }) => fileName)).toEqual(['Timetables/Term 1.json'])
 		expect(data.problems.sort((a, b) => a.fileName.localeCompare(b.fileName))).toEqual([
 			{ fileName: 'Timetables/broken.json', reason: 'invalid' },
 			{ fileName: 'Timetables/copy.json', reason: 'duplicate_id' },
 		])
-		expect(await (await dav('GET', 'Timetable/Timetables/broken.json')).text()).toBe('{')
+		expect(await (await dav('GET', '.Timetable/Timetables/broken.json')).text()).toBe('{')
 	})
 
 	it('does not report a damaged timetable as deleted', async () => {
@@ -144,7 +157,7 @@ describe('API', () => {
 			['unsupported_version', JSON.stringify({ ...timetable, schemaVersion: 2 })],
 			['too_large', JSON.stringify({ ...timetable, more: 'x'.repeat(300_000) })],
 		]) {
-			await dav('PUT', 'Timetable/Timetables/Term%201.json', {}, content)
+			await dav('PUT', '.Timetable/Timetables/Term%201.json', {}, content)
 			expect((await request('GET', 'timetables')).data).toMatchObject({
 				activeId: null,
 				problems: [{ fileName: 'Timetables/Term 1.json', reason, id: timetable.id }],
@@ -159,8 +172,8 @@ describe('API', () => {
 
 	it('ignores hidden files and reads files of Windows editors', async () => {
 		await create(example())
-		await dav('PUT', 'Timetable/Timetables/._Term%201.json', {}, 'x')
-		await dav('PUT', 'Timetable/Timetables/windows.json', {}, `\uFEFF${JSON.stringify(example({ name: 'Windows' }))}`)
+		await dav('PUT', '.Timetable/Timetables/._Term%201.json', {}, 'x')
+		await dav('PUT', '.Timetable/Timetables/windows.json', {}, `\uFEFF${JSON.stringify(example({ name: 'Windows' }))}`)
 		const { data } = await request('GET', 'timetables')
 		expect(data.problems).toEqual([])
 		expect(data.timetables.map(({ name }) => name)).toEqual(['Term 1', 'Windows'])
@@ -175,7 +188,7 @@ describe('API', () => {
 	it('refuses a timetable over the limit', async () => {
 		await create(example())
 		for (let index = 1; index < 100; index++) {
-			await dav('PUT', `Timetable/Timetables/${index}.json`, {}, JSON.stringify(example({ name: `Term ${index}` })))
+			await dav('PUT', `.Timetable/Timetables/${index}.json`, {}, JSON.stringify(example({ name: `Term ${index}` })))
 		}
 		expect((await create(example()))).toMatchObject({ status: 507, data: { error: 'limit_reached' } })
 		expect((await request('GET', 'timetables')).data.timetables).toHaveLength(100)
@@ -204,29 +217,91 @@ describe('API', () => {
 	})
 
 	it('copes with a file in place of the folder', async () => {
-		await dav('PUT', 'Timetable', {}, 'x')
+		await dav('PUT', '.Timetable', {}, 'x')
 		expect((await request('GET', 'timetables')).status).toBe(409)
 		expect((await create(example())).status).toBe(409)
+	})
+
+	it('hides the folder of older versions', async () => {
+		const timetable = example()
+		await dav('MKCOL', 'Timetable')
+		await dav('MKCOL', 'Timetable/Timetables')
+		await dav('PUT', 'Timetable/Timetables/Term%201.json', {}, JSON.stringify(timetable))
+		const fileId = async (path) => (await (await dav('PROPFIND', path, { Depth: '0' }, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>')).text()).match(/fileid>(\d+)</)?.[1]
+		const before = await fileId('Timetable')
+
+		const { status, data } = await request('GET', 'timetables')
+		expect(status).toBe(200)
+		expect(data.timetables.map(({ id }) => id)).toEqual([timetable.id])
+		expect((await dav('PROPFIND', 'Timetable')).status).toBe(404)
+		// The folder keeps its ID, so clients do not think that the server lost its data.
+		expect(await fileId('.Timetable')).toBe(before)
+	})
+
+	it('leaves alone a folder of the user with the old name', async () => {
+		await dav('MKCOL', 'Timetable')
+		await dav('PUT', 'Timetable/notes.txt', {}, 'mine')
+		await create(example())
+		expect((await dav('GET', 'Timetable/notes.txt')).status).toBe(200)
+		expect((await dav('PROPFIND', '.Timetable')).status).toBe(207)
+	})
+
+	it('ignores a file with the old name of the folder', async () => {
+		await dav('PUT', 'Timetable', {}, 'x')
+		expect((await create(example())).status).toBe(201)
+	})
+
+	it('keeps archived timetables, and says so in the list', async () => {
+		const capabilities = await (await fetch(`${SERVER}/ocs/v2.php/cloud/capabilities`, { headers: { 'OCS-APIRequest': 'true', Accept: 'application/json', authorization } })).json()
+		expect(capabilities.ocs.data.capabilities.timetable).toMatchObject({ archive: true, folder: '.Timetable' })
+		const { data } = await create(example({ archived: true }))
+		expect(data.timetable.archived).toBe(true)
+		expect((await request('GET', 'timetables')).data.timetables[0].archived).toBe(true)
+		const { data: unarchived } = await update(example({ id: data.timetable.id, archived: false }), data.etag)
+		expect(unarchived.timetable).not.toHaveProperty('archived')
+		expect((await request('GET', 'timetables')).data.timetables[0].archived).toBe(false)
+		expect((await update(example({ id: data.timetable.id, archived: 'yes' }), unarchived.etag)).data).toMatchObject({ field: 'archived' })
+	})
+
+	it('saves a file that an editor keeps locked', async () => {
+		const { data } = await create(example())
+		const propfind = await dav('PROPFIND', '.Timetable/Timetables/Term%201.json', { Depth: '0' }, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>')
+		const fileId = (await propfind.text()).match(/fileid>(\d+)</)[1]
+		const lock = await fetch(`${SERVER}/ocs/v2.php/apps/files_lock/lock/${fileId}`, {
+			method: 'PUT',
+			headers: { 'OCS-APIRequest': 'true', Accept: 'application/json', 'Content-Type': 'application/json', authorization },
+			body: JSON.stringify({ lockType: 1 }),
+		})
+		if (lock.status === 404) {
+			return // The server has no files_lock.
+		}
+		expect(lock.status).toBe(200)
+		// Other WebDAV clients still have to wait for the editor.
+		expect((await dav('PUT', '.Timetable/Timetables/Term%201.json', {}, '{}')).status).toBe(423)
+		const changed = await update(example({ id: data.timetable.id, name: 'Changed' }), data.etag)
+		expect(changed.status).toBe(200)
+		expect((await request('DELETE', `timetables/${data.timetable.id}`, { headers: { 'If-Match': `"${changed.data.etag}"` } })).status).toBe(200)
+		expect((await request('GET', 'timetables')).data.timetables).toEqual([])
 	})
 
 	it('moves timetables of the first version to their folder', async () => {
 		const [first, second] = [example({ name: 'Same' }), example({ name: 'Other' })]
 		await create(first)
 		const { data: before } = await create(second)
-		await dav('MOVE', 'Timetable/Timetables/Other.json', { Destination: `${SERVER}/remote.php/dav/files/${USER}/Timetable/Same.json` })
-		await dav('PUT', 'Timetable/broken.json', {}, '{')
+		await dav('MOVE', '.Timetable/Timetables/Other.json', { Destination: `${SERVER}/remote.php/dav/files/${USER}/.Timetable/Same.json` })
+		await dav('PUT', '.Timetable/broken.json', {}, '{')
 
 		// Widgets only ask for this, and it changes nothing.
 		await request('PUT', 'active', { body: { id: second.id } })
 		expect((await request('GET', 'active')).data.etag).toBe(before.etag)
-		expect((await dav('GET', 'Timetable/Same.json')).status).toBe(200)
+		expect((await dav('GET', '.Timetable/Same.json')).status).toBe(200)
 
 		const { data } = await request('GET', 'timetables')
 		expect(data.timetables.map(({ fileName }) => fileName).sort()).toEqual(['Timetables/Same (2).json', 'Timetables/Same.json'])
 		expect(data.timetables.find(({ id }) => id === second.id).etag).toBe(before.etag)
 		expect(data.problems).toEqual([{ fileName: 'broken.json', reason: 'invalid' }])
-		expect((await dav('GET', 'Timetable/Same.json')).status).toBe(404)
-		expect((await dav('GET', 'Timetable/broken.json')).status).toBe(200)
+		expect((await dav('GET', '.Timetable/Same.json')).status).toBe(404)
+		expect((await dav('GET', '.Timetable/broken.json')).status).toBe(200)
 	})
 
 	it('requires a login and the CSRF header', async () => {
@@ -261,13 +336,14 @@ describe('Task lists', () => {
 	// These stay when the files are gone.
 	beforeEach(() => Promise.all([
 		request('PUT', 'tasklists/active', { body: { id: null } }),
-		request('PUT', 'tasklists/settings', { body: { followsToday: true } }),
+		request('PUT', 'tasklists/settings', { body: { followsToday: true, caldav: false } }),
 	]))
 
 	it('does not report a damaged list as deleted, and never touches its file', async () => {
+		await request('PUT', 'tasklists/settings', { body: { caldav: true } })
 		const { data: saved } = await saveList(list())
-		const file = 'Timetable/Tasks/2026-12-17.json'
-		const entry = { Destination: `${SERVER}/remote.php/dav/files/${USER}/Timetable/Tasks/copy.json` }
+		const file = '.Timetable/Tasks/2026-12-17.json'
+		const entry = { Destination: `${SERVER}/remote.php/dav/files/${USER}/.Timetable/Tasks/copy.json` }
 		for (const [reason, content] of [
 			['invalid', JSON.stringify(list()).slice(0, -5)],
 			['invalid', JSON.stringify(list({ tasks: [task({ title: '' })] }))],
@@ -307,7 +383,7 @@ describe('Task lists', () => {
 	it('does not mistake the ID of a task for the one of its list', async () => {
 		await saveList(list())
 		for (const content of ['', '\0'.repeat(300), JSON.stringify({ ...list(), id: undefined }), JSON.stringify({ ...list(), id: undefined }).slice(0, -5)]) {
-			await dav('PUT', 'Timetable/Tasks/2026-12-17.json', {}, content)
+			await dav('PUT', '.Timetable/Tasks/2026-12-17.json', {}, content)
 			expect((await request('GET', 'tasklists')).data.problems).toEqual([{ fileName: 'Tasks/2026-12-17.json', reason: 'invalid' }])
 		}
 	})
@@ -316,7 +392,7 @@ describe('Task lists', () => {
 		const { status, data } = await saveList(list())
 		expect(status).toBe(201)
 		expect(data.taskList).toEqual(list())
-		expect((await dav('GET', 'Timetable/Tasks/2026-12-17.json')).status).toBe(200)
+		expect((await dav('GET', '.Timetable/Tasks/2026-12-17.json')).status).toBe(200)
 		expect((await request('GET', 'tasklists')).data).toMatchObject({
 			activeId: LIST,
 			chosenId: null,
@@ -374,6 +450,23 @@ describe('Task lists', () => {
 })
 
 describe('CalDAV', () => {
+	beforeEach(() => request('PUT', 'tasklists/settings', { body: { caldav: true } }))
+	afterAll(() => request('PUT', 'tasklists/settings', { body: { caldav: false } }))
+
+	it('is off unless the user turns it on', async () => {
+		await saveList(list())
+		expect((await request('PUT', 'tasklists/settings', { body: { caldav: false } })).data)
+			.toEqual({ followsToday: true, caldav: false })
+		expect((await request('GET', 'tasklists')).data.caldav).toBe(false)
+		const response = await caldav('PROPFIND', calendars, { Depth: '1' }, PROPFIND)
+		expect(await response.text()).not.toContain(LIST)
+		expect((await caldav('GET', `${calendar}/${TASK}.ics`)).status).toBe(404)
+
+		expect((await request('PUT', 'tasklists/settings', { body: { caldav: true } })).data)
+			.toEqual({ followsToday: true, caldav: true })
+		expect(await (await caldav('PROPFIND', calendars, { Depth: '1' }, PROPFIND)).text()).toContain(LIST)
+	})
+
 	it('shows lists next to the other calendars', async () => {
 		await saveList(list())
 		const response = await caldav('PROPFIND', calendars, { Depth: '1' }, PROPFIND)

@@ -27,6 +27,8 @@ function createStore(requests, summarize, orders, orderKey) {
 		/** Only for lists: ID of the one that the user chose for widgets, and whether the one for today replaces it */
 		chosenId: null,
 		followsToday: true,
+		/** Only for lists: whether they are also calendars over CalDAV */
+		caldav: false,
 		/** Name of the order of the items */
 		order: Object.hasOwn(orders, savedOrder ?? '') ? savedOrder : Object.keys(orders)[0],
 		items: [],
@@ -92,8 +94,8 @@ function createStore(requests, summarize, orders, orderKey) {
 	 * @param {?string} preferredId - Document to open if none is open yet
 	 */
 	async function load(preferredId) {
-		const { activeId, chosenId = null, followsToday = true, items, problems } = await requests.list()
-		Object.assign(state, { activeId, chosenId, followsToday, items: sort(items), problems })
+		const { activeId, chosenId = null, followsToday = true, caldav = false, items, problems } = await requests.list()
+		Object.assign(state, { activeId, chosenId, followsToday, caldav, items: sort(items), problems })
 
 		const find = (id) => state.items.find((document) => document.id === id)
 		const wanted = find(state.current?.document.id) ?? find(preferredId) ?? find(state.activeId) ?? state.items[0]
@@ -201,25 +203,34 @@ function createStore(requests, summarize, orders, orderKey) {
 		 * @param {boolean} followsToday - Whether widgets switch to the list of the day
 		 */
 		async setFollowsToday(followsToday) {
-			await api.setFollowsToday(followsToday)
+			await api.setListSettings({ followsToday })
 			state.followsToday = followsToday
+		},
+
+		/**
+		 * @param {boolean} caldav - Whether the lists are also calendars over CalDAV
+		 */
+		async setCalDav(caldav) {
+			await api.setListSettings({ caldav })
+			state.caldav = caldav
 		},
 	}
 }
 
 const timetables = createStore(
 	api.timetables,
-	({ id, name, startDate, endDate }) => ({ id, name, startDate, endDate }),
+	({ id, name, startDate, endDate, archived }) => ({ id, name, startDate, endDate, archived: archived === true }),
 	TIMETABLE_ORDERS,
 	'timetable-order',
 )
 
 const taskLists = createStore(
 	api.taskLists,
-	({ id, name, createdAt, tasks }) => ({
+	({ id, name, createdAt, tasks, archived }) => ({
 		id,
 		name,
 		createdAt,
+		archived: archived === true,
 		taskCount: tasks.length,
 		openCount: tasks.filter(({ completedAt }) => completedAt === null).length,
 	}),

@@ -49,7 +49,7 @@ class TaskListValidator extends DocumentValidator {
 			'createdAt' => $this->timestamp($input, 'createdAt', '')
 				?? throw new InvalidTimetableException('createdAt', 'is missing'),
 			'tasks' => $tasks,
-		];
+		] + $this->archived($input);
 	}
 
 	/**

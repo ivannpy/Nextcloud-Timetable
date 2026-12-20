@@ -23,6 +23,14 @@ class TimetableValidatorTest extends TestCase {
 		$this->validator = new TimetableValidator();
 	}
 
+	public function testKeepsOnlyAnArchivedTrue(): void {
+		$validator = new TimetableValidator();
+		self::assertSame(Fixtures::document(['archived' => true]), $validator->validate(Fixtures::document(['archived' => true])));
+		self::assertSame(Fixtures::document(), $validator->validate(Fixtures::document(['archived' => false])));
+		$this->expectExceptionMessage('must be true or false');
+		$validator->validate(Fixtures::document(['archived' => 1]));
+	}
+
 	public function testValidDocumentIsUnchanged(): void {
 		$document = Fixtures::document(['startDate' => '2026-08-10', 'endDate' => '2026-11-27', 'firstDay' => 7]);
 

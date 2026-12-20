@@ -26,7 +26,7 @@ flowchart LR
         dav[CalDAV]
         widget[Widget del panel]
         app[["App timetable<br>(PHP)"]]
-        pref[("Base de datos:<br>tres preferencias")]
+        pref[("Base de datos:<br>cuatro preferencias")]
         files[("Carpeta Timetable<br>del usuario: JSON")]
     end
 
@@ -209,7 +209,7 @@ la API responde `423`. Todos los códigos están en [api.md](api.md#syncing).
 ## Dónde están los datos
 
 ```
-Timetable/              carpeta en los archivos del usuario
+.Timetable/             carpeta oculta en los archivos del usuario
 ├── Timetables/         un JSON por horario
 └── Tasks/              un JSON por lista de tareas
 ```
@@ -217,12 +217,19 @@ Timetable/              carpeta en los archivos del usuario
 | Lugar | Qué guarda |
 | --- | --- |
 | Archivos del usuario | Todo el contenido |
-| Base de datos (`IUserConfig`) | `active_timetable`, `active_task_list` y `follows_today` |
+| Base de datos (`IUserConfig`) | `active_timetable`, `active_task_list`, `follows_today` y `caldav` |
 | `localStorage` del navegador | Orden de los grupos, cuáles están cerrados y el tema de color |
 
 ### Protecciones de la carpeta
 
-Antes de usar `Timetable`, el almacenamiento comprueba que:
+Hasta la 0.5.0 la carpeta se llamaba `Timetable`, a la vista en Archivos. Si
+`.Timetable` no existe y `Timetable` tiene horarios o listas (las carpetas
+`Timetables` o `Tasks`, o archivos JSON), el servidor le cambia el nombre la primera
+vez que la usa. Mover conserva su ID, así que `folderId` no cambia y los clientes no
+notan nada. Una carpeta `Timetable` sin nada de eso es del usuario y no se toca; si
+no se puede renombrar, se sigue usando donde está.
+
+Antes de usar `.Timetable`, el almacenamiento comprueba que:
 
 1. La contraseña de aplicación tenga permiso para usar los archivos.
 2. Sea una carpeta y no un archivo.
@@ -231,6 +238,10 @@ Antes de usar `Timetable`, el almacenamiento comprueba que:
 4. No esté cifrada de extremo a extremo.
 
 ## CalDAV
+
+Solo para quien lo activa en los ajustes (`caldav`, apagado por defecto): la app
+Calendario de Nextcloud muestra todos los calendarios, también estos. Apagado,
+`CalendarProvider` no ofrece ninguno.
 
 ```mermaid
 sequenceDiagram
@@ -293,6 +304,7 @@ flowchart TD
 | --- | --- |
 | `apiVersions` en las capacidades | Versiones de la API. Ahora `v1`. |
 | `schemaVersion`, `taskListSchemaVersion` | Versión del formato. Un campo nuevo necesita un número nuevo. |
+| `folderId` en las listas | Si cambia, el servidor perdió sus datos o usa otra carpeta: lo que falta no lo eliminó el usuario. |
 | `followsToday` en `GET /tasklists` | El servidor es 0.3 o posterior. |
 | [CHANGELOG.md](../CHANGELOG.md), «For clients» | Qué debe cambiar un cliente en cada versión. |
 | [lists-for-today.json](lists-for-today.json), [move-tasks.json](move-tasks.json) | Casos que servidor y clientes prueban por igual. |

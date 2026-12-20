@@ -34,6 +34,7 @@ namespace OCA\Timetable;
  *     days: list<int<1, 7>>,
  *     firstDay: 1|7,
  *     activities: list<TimetableActivity>,
+ *     archived?: true,
  * }
  *
  * @psalm-type TimetableStored = array{
@@ -50,17 +51,19 @@ namespace OCA\Timetable;
  *     fileName: string,
  *     startDate: ?string,
  *     endDate: ?string,
+ *     archived: bool,
  * }
  *
  * @psalm-type TimetableProblem = array{
  *     fileName: string,
- *     reason: 'duplicate_id'|'invalid'|'too_large'|'too_many_files'|'unreadable'|'unsupported_version',
+ *     reason: 'duplicate_id'|'invalid'|'locked'|'too_large'|'too_many_files'|'unreadable'|'unsupported_version',
  *     id?: string,
  * }
  *
  * @psalm-type TimetableList = array{
  *     activeId: ?string,
  *     fileCount: int,
+ *     folderId: ?string,
  *     timetables: list<TimetableSummary>,
  *     problems: list<TimetableProblem>,
  * }
@@ -81,6 +84,7 @@ namespace OCA\Timetable;
  *     name: string,
  *     createdAt: string,
  *     tasks: list<TimetableTask>,
+ *     archived?: true,
  * }
  *
  * @psalm-type TimetableTaskListStored = array{
@@ -98,13 +102,16 @@ namespace OCA\Timetable;
  *     fileName: string,
  *     taskCount: int,
  *     openCount: int,
+ *     archived: bool,
  * }
  *
  * @psalm-type TimetableTaskListOverview = array{
  *     activeId: ?string,
  *     chosenId: ?string,
  *     followsToday: bool,
+ *     caldav: bool,
  *     fileCount: int,
+ *     folderId: ?string,
  *     taskLists: list<TimetableTaskListSummary>,
  *     problems: list<TimetableProblem>,
  * }

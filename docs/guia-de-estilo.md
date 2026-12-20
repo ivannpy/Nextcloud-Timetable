@@ -174,8 +174,9 @@ La unidad es 4: 4, 8, 12 y 16.
 | Barra lateral | La de Nextcloud | 210 a 360 pt, ideal 250 |
 | Ventana en macOS | – | Mínimo 640 × 440, inicial 1000 × 700 |
 
-La semana ocupa todo el alto disponible y solo se desplaza si las horas no caben
-con 48 cada una. Por debajo de 700 px de ancho, la web pasa al modo estrecho.
+La semana tiene las 24 horas y se desplaza en vertical. Se abre en las que hacen
+falta, que ocupan todo el alto disponible, con 48 por hora como mínimo. Ese tamaño no
+cambia mientras el horario está abierto. Por debajo de 700 px de ancho, la web pasa al modo estrecho.
 
 ## La semana
 
@@ -187,7 +188,7 @@ con 48 cada una. Por debajo de 700 px de ancho, la web pasa al modo estrecho.
 4. **Simultáneas:** carriles del mismo ancho, uno junto a otro. Nunca se tapan.
 5. **Origen al arrastrar:** se queda en su sitio, atenuado (0.4 en la web, 0.35 en Apple).
 6. **Destino al arrastrar:** el bloque completo, con sombra y la hora nueva.
-7. **Horas:** a la izquierda, alineadas con su línea y en texto secundario. Solo las horas que hacen falta, con un mínimo de ocho.
+7. **Horas:** a la izquierda, alineadas con su línea y en texto secundario. Se abre en las que hacen falta, con un mínimo de ocho, y el resto queda al desplazarse.
 
 El dibujo es un esquema con el tema claro de la web, no una captura.
 
@@ -278,6 +279,7 @@ los radios. Cambian el tono del fondo y el dibujo de la hoja.
 ### Formularios y confirmaciones
 
 - Un formulario se abre encima. Guardar a la derecha, como acción principal; Eliminar a la izquierda en la web y en macOS, y al final del formulario en iOS.
+- En los ajustes, lo que ocupa mucho espacio, como los temas, va plegado. La fila plegada dice qué está elegido.
 - Los errores salen junto al campo, en rojo, y dicen qué hacer.
 - **Deshacer antes que preguntar.** Se pregunta solo cuando no se puede deshacer, o cuando un dedo puede equivocarse.
 - Un cambio se ve al instante, antes de que responda el servidor.
@@ -310,7 +312,7 @@ radios, espacios, widgets con barra, iconos, gestos y tono de los textos.
 | Horario activo | Calendarios visibles |
 | «Sin hora», debajo | Eventos de todo el día, arriba |
 | Semana sin fechas | Semana con fechas: nombre del día y número |
-| Horas que hacen falta | Las 24 horas, abierta donde empieza el día (**propuesta**) |
+| Las 24 horas, abierta en las que hacen falta | Las 24 horas, abierta donde empieza el día |
 
 ### Lo que Horario no tiene (propuestas)
 

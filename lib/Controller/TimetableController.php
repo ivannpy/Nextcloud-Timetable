@@ -69,6 +69,7 @@ class TimetableController extends DocumentOCSController {
 		return new DataResponse([
 			'activeId' => $this->service->active($this->user(), $listing)?->id(),
 			'fileCount' => $listing->fileCount,
+			'folderId' => $listing->folderId,
 			'timetables' => array_map(static fn (StoredDocument $timetable): array => [
 				'id' => $timetable->id(),
 				'name' => $timetable->name(),
@@ -77,6 +78,7 @@ class TimetableController extends DocumentOCSController {
 				'fileName' => $timetable->fileName,
 				'startDate' => $timetable->document['startDate'],
 				'endDate' => $timetable->document['endDate'],
+				'archived' => $timetable->document['archived'] ?? false,
 			], $listing->documents),
 			'problems' => $listing->problems,
 		]);

@@ -5,12 +5,12 @@
 
 <script setup>
 import { translate as t } from '@nextcloud/l10n'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useDrag } from '../useDrag.js'
 import { textColor } from '../utils/color.js'
 import { dragStart, layoutWeek, suggestTimes } from '../utils/layout.js'
 import { shownColor } from '../utils/theme.js'
-import { dayName, formatTime, fromMinutes, isoDay, sortDays } from '../utils/time.js'
+import { dayName, formatTime, fromMinutes, isoDay, MINUTES_PER_DAY, sortDays } from '../utils/time.js'
 
 const props = defineProps({
 	timetable: {
@@ -23,16 +23,30 @@ const emit = defineEmits(['add', 'edit', 'move'])
 
 const week = computed(() => layoutWeek(props.timetable))
 const days = computed(() => sortDays(week.value.days, props.timetable.firstDay))
-const hours = computed(() => {
+const hours = Array.from({ length: 24 }, (_, hour) => hour * 60)
+/** How many hours fill the view. This stays the same while a timetable is open, so that the grid does not change its size. */
+const visibleHours = ref(1)
+const scroller = useTemplateRef('scroller')
+const body = useTemplateRef('body')
+
+/**
+ * Shows the hours that the timetable needs. The others are a scroll away.
+ */
+async function showNeededHours() {
 	const { from, to } = week.value
-	return Array.from({ length: (to - from) / 60 }, (_, index) => from + index * 60)
-})
+	visibleHours.value = (to - from) / 60
+	await nextTick()
+	if (scroller.value) {
+		scroller.value.scrollTop = from / MINUTES_PER_DAY * body.value.clientHeight
+	}
+}
+watch(() => props.timetable.id, showNeededHours)
+onMounted(showNeededHours)
 const withoutSessions = computed(() => props.timetable.activities.filter(({ sessions }) => sessions.length === 0))
 
 const now = ref(new Date())
 const today = computed(() => isoDay(now.value))
 const nowMinutes = computed(() => now.value.getHours() * 60 + now.value.getMinutes())
-const showNow = computed(() => nowMinutes.value >= week.value.from && nowMinutes.value < week.value.to)
 
 const columns = ref([])
 const { drag, isClick, listeners, onPointerdown } = useDrag({
@@ -44,7 +58,7 @@ const { drag, isClick, listeners, onPointerdown } = useDrag({
 		const { box: { top, height } } = boxes[0]
 		// The page may have scrolled since the drag began, so both points are relative to the grid.
 		block.grab ??= from.y - top
-		const distance = (to.y - top - block.grab) / height * (week.value.to - week.value.from)
+		const distance = (to.y - top - block.grab) / height * MINUTES_PER_DAY
 		const start = dragStart(block, distance)
 		const gap = ({ box }) => Math.max(box.left - to.x, to.x - box.right, 0)
 		const { day } = boxes.reduce((best, other) => gap(other) < gap(best) ? other : best)
@@ -69,7 +83,7 @@ onBeforeUnmount(() => clearInterval(timer))
  * @param {number} minutes - Minutes since midnight
  * @return {string} Distance from the top of the grid
  */
-const offset = (minutes) => `calc(${(minutes - week.value.from) / 60} * var(--hour-height))`
+const offset = (minutes) => `calc(${minutes / 60} * var(--hour-height))`
 
 /**
  * @param {object} item - An activity
@@ -118,75 +132,76 @@ function label(day, block) {
  */
 function addAt(day, event) {
 	const { top, height } = event.currentTarget.getBoundingClientRect()
-	const { from, to, blocks } = week.value
-	const minutes = from + (event.clientY - top) / height * (to - from)
-	emit('add', { day, ...suggestTimes(blocks.get(day), minutes) })
+	const minutes = (event.clientY - top) / height * MINUTES_PER_DAY
+	emit('add', { day, ...suggestTimes(week.value.blocks.get(day), minutes) })
 }
 </script>
 
 <template>
-	<div class="week" :style="{ '--days': days.length, '--hours': hours.length }">
-		<div class="week__head" aria-hidden="true">
-			<div
-				v-for="day in days"
-				:key="day"
-				class="week__day-name"
-				:class="{ 'week__day-name--today': day === today }">
-				<span class="week__day-long">{{ dayName(day) }}</span>
-				<span class="week__day-short">{{ dayName(day, 'short') }}</span>
-			</div>
-		</div>
-
-		<div class="week__body">
-			<div class="week__hours" aria-hidden="true">
-				<span
-					v-for="hour in hours"
-					:key="hour"
-					class="week__hour"
-					:style="{ top: offset(hour) }">
-					{{ formatTime(fromMinutes(hour)) }}
-				</span>
-			</div>
-			<!-- The "Add activity" button does the same as a click for keyboard users. -->
-			<!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
-			<section
-				v-for="day in days"
-				:key="day"
-				ref="columns"
-				class="week__day"
-				:data-day="day"
-				:class="{ 'week__day--today': day === today }"
-				:aria-label="dayName(day)"
-				@click.self="isClick() && addAt(day, $event)">
-				<button
-					v-for="block in week.blocks.get(day)"
-					:key="block.session.id"
-					type="button"
-					class="week__block"
-					:class="{
-						'week__block--short': block.end - block.start < 45,
-						'week__block--moving': drag?.subject.session.id === block.session.id,
-					}"
-					:style="blockStyle(block)"
-					:title="label(day, block)"
-					:aria-label="label(day, block)"
-					@pointerdown="onPointerdown($event, { ...block })"
-					@click="isClick() && emit('edit', block.item)"
-					v-on="listeners">
-					<span class="week__block-name">{{ block.item.name }}</span>
-					<span class="week__block-detail">{{ times(block) }}</span>
-				</button>
+	<div class="week" :style="{ '--days': days.length, '--visible-hours': visibleHours }">
+		<div ref="scroller" class="week__scroller">
+			<div class="week__head" aria-hidden="true">
 				<div
-					v-if="drag?.target.day === day"
-					class="week__block week__block--target"
-					:class="{ 'week__block--short': drag.target.end - drag.target.start < 45 }"
-					:style="blockStyle(drag.target)"
-					aria-hidden="true">
-					<span class="week__block-name">{{ drag.target.item.name }}</span>
-					<span class="week__block-detail">{{ times(drag.target) }}</span>
+					v-for="day in days"
+					:key="day"
+					class="week__day-name"
+					:class="{ 'week__day-name--today': day === today }">
+					<span class="week__day-long">{{ dayName(day) }}</span>
+					<span class="week__day-short">{{ dayName(day, 'short') }}</span>
 				</div>
-				<div v-if="showNow && day === today" class="week__now" :style="{ top: offset(nowMinutes) }" />
-			</section>
+			</div>
+
+			<div ref="body" class="week__body">
+				<div class="week__hours" aria-hidden="true">
+					<span
+						v-for="hour in hours"
+						:key="hour"
+						class="week__hour"
+						:style="{ top: offset(hour) }">
+						{{ formatTime(fromMinutes(hour)) }}
+					</span>
+				</div>
+				<!-- The "Add activity" button does the same as a click for keyboard users. -->
+				<!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+				<section
+					v-for="day in days"
+					:key="day"
+					ref="columns"
+					class="week__day"
+					:data-day="day"
+					:class="{ 'week__day--today': day === today }"
+					:aria-label="dayName(day)"
+					@click.self="isClick() && addAt(day, $event)">
+					<button
+						v-for="block in week.blocks.get(day)"
+						:key="block.session.id"
+						type="button"
+						class="week__block"
+						:class="{
+							'week__block--short': block.end - block.start < 45,
+							'week__block--moving': drag?.subject.session.id === block.session.id,
+						}"
+						:style="blockStyle(block)"
+						:title="label(day, block)"
+						:aria-label="label(day, block)"
+						@pointerdown="onPointerdown($event, { ...block })"
+						@click="isClick() && emit('edit', block.item)"
+						v-on="listeners">
+						<span class="week__block-name">{{ block.item.name }}</span>
+						<span class="week__block-detail">{{ times(block) }}</span>
+					</button>
+					<div
+						v-if="drag?.target.day === day"
+						class="week__block week__block--target"
+						:class="{ 'week__block--short': drag.target.end - drag.target.start < 45 }"
+						:style="blockStyle(drag.target)"
+						aria-hidden="true">
+						<span class="week__block-name">{{ drag.target.item.name }}</span>
+						<span class="week__block-detail">{{ times(drag.target) }}</span>
+					</div>
+					<div v-if="day === today" class="week__now" :style="{ top: offset(nowMinutes) }" />
+				</section>
+			</div>
 		</div>
 
 		<div v-if="withoutSessions.length" class="week__rest">
@@ -206,9 +221,22 @@ function addAt(day, event) {
 
 <style scoped>
 .week {
-	--hour-height: max(48px, calc((100dvh - 190px) / var(--hours)));
+	--hour-height: max(48px, calc((100dvh - 190px) / var(--visible-hours)));
 	--hours-width: 64px;
 	container-type: inline-size;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	/* If there is less space, the page scrolls too. */
+	min-height: 300px;
+}
+
+/* The grid scrolls in itself, so that the title of the page and its button stay. */
+.week__scroller {
+	overflow-y: auto;
+	flex: 1;
+	min-height: 0;
+	overscroll-behavior: contain;
 }
 
 .week__head,
@@ -219,7 +247,7 @@ function addAt(day, event) {
 
 .week__head {
 	position: sticky;
-	z-index: 2;
+	z-index: 4;
 	top: 0;
 	padding-block: 8px;
 	background-color: var(--color-main-background);
@@ -251,7 +279,7 @@ function addAt(day, event) {
 
 .week__body {
 	position: relative;
-	height: calc(var(--hours) * var(--hour-height));
+	height: calc(24 * var(--hour-height));
 	/* Half of the last label would be cut off otherwise. */
 	margin-block: 8px;
 }

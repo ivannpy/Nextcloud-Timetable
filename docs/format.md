@@ -9,13 +9,16 @@ Each timetable and each task list is one UTF-8 JSON file. The API sends and
 receives the same objects.
 
 ```
-Timetable/
+.Timetable/
 ├── Timetables/    one file per timetable
 └── Tasks/         one file per task list
 ```
 
+The dot hides the folder in the Files app. Up to version 0.5.0 it was `Timetable`,
+and the server renames it the first time it uses it.
+
 The folder decides what a file is. Version 0.1 kept timetables directly in
-`Timetable`. They are still read there, and the server moves them to `Timetables`
+the folder itself. They are still read there, and the server moves them to `Timetables`
 when a client asks for the list or changes something. Files with problems stay
 where they are.
 
@@ -141,4 +144,12 @@ one counts. Files that are not valid are reported and never changed. Hidden
 files, whose names start with a dot, are ignored.
 
 **Unknown fields are dropped** when the server saves a file. A new field
-therefore needs a new `schemaVersion`.
+therefore needs a new `schemaVersion`, or a capability that says that the server
+keeps it, as with `archived`.
+
+**Archived:** timetables and lists may have `"archived": true` at the top level.
+Clients then show them apart, in a group "Archived", on all devices. Nothing else
+changes: an archived one can still be shown in widgets, and the rule of the list
+for today does not skip it. The server keeps only `true`, and leaves the field out
+for `false`. Servers without the capability `archive` drop it, so clients keep the
+choice on the device for them.

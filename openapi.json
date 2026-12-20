@@ -63,7 +63,8 @@
                             "schemaVersion",
                             "folder",
                             "taskListSchemaVersion",
-                            "maxFiles"
+                            "maxFiles",
+                            "archive"
                         ],
                         "properties": {
                             "apiVersions": {
@@ -86,6 +87,9 @@
                             "maxFiles": {
                                 "type": "integer",
                                 "format": "int64"
+                            },
+                            "archive": {
+                                "type": "boolean"
                             }
                         }
                     }
@@ -144,6 +148,12 @@
                         "items": {
                             "$ref": "#/components/schemas/Activity"
                         }
+                    },
+                    "archived": {
+                        "type": "boolean",
+                        "enum": [
+                            true
+                        ]
                     }
                 }
             },
@@ -173,6 +183,7 @@
                 "required": [
                     "activeId",
                     "fileCount",
+                    "folderId",
                     "timetables",
                     "problems"
                 ],
@@ -184,6 +195,10 @@
                     "fileCount": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "folderId": {
+                        "type": "string",
+                        "nullable": true
                     },
                     "timetables": {
                         "type": "array",
@@ -238,6 +253,7 @@
                         "enum": [
                             "duplicate_id",
                             "invalid",
+                            "locked",
                             "too_large",
                             "too_many_files",
                             "unreadable",
@@ -304,7 +320,8 @@
                     "modifiedAt",
                     "fileName",
                     "startDate",
-                    "endDate"
+                    "endDate",
+                    "archived"
                 ],
                 "properties": {
                     "id": {
@@ -330,6 +347,9 @@
                     "endDate": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "archived": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -414,6 +434,12 @@
                         "items": {
                             "$ref": "#/components/schemas/Task"
                         }
+                    },
+                    "archived": {
+                        "type": "boolean",
+                        "enum": [
+                            true
+                        ]
                     }
                 }
             },
@@ -423,7 +449,9 @@
                     "activeId",
                     "chosenId",
                     "followsToday",
+                    "caldav",
                     "fileCount",
+                    "folderId",
                     "taskLists",
                     "problems"
                 ],
@@ -439,9 +467,16 @@
                     "followsToday": {
                         "type": "boolean"
                     },
+                    "caldav": {
+                        "type": "boolean"
+                    },
                     "fileCount": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "folderId": {
+                        "type": "string",
+                        "nullable": true
                     },
                     "taskLists": {
                         "type": "array",
@@ -487,7 +522,8 @@
                     "modifiedAt",
                     "fileName",
                     "taskCount",
-                    "openCount"
+                    "openCount",
+                    "archived"
                 ],
                 "properties": {
                     "id": {
@@ -516,6 +552,9 @@
                     "openCount": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "archived": {
+                        "type": "boolean"
                     }
                 }
             }
@@ -1348,7 +1387,7 @@
         "/ocs/v2.php/apps/timetable/api/v1/tasklists/settings": {
             "put": {
                 "operationId": "task_list-set-settings",
-                "summary": "Choose whether widgets switch to the list of the day",
+                "summary": "Change the settings of the lists. A setting that is left out stays as it is.",
                 "tags": [
                     "task_list"
                 ],
@@ -1361,18 +1400,23 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
+                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "type": "object",
-                                "required": [
-                                    "followsToday"
-                                ],
                                 "properties": {
                                     "followsToday": {
                                         "type": "boolean",
-                                        "description": "Whether the list that is named after the current day is shown once there is one"
+                                        "nullable": true,
+                                        "default": null,
+                                        "description": "Whether widgets switch to the list that is named after the current day once there is one"
+                                    },
+                                    "caldav": {
+                                        "type": "boolean",
+                                        "nullable": true,
+                                        "default": null,
+                                        "description": "Whether the lists are also calendars over CalDAV, for other task apps"
                                     }
                                 }
                             }
@@ -1415,10 +1459,14 @@
                                                 "data": {
                                                     "type": "object",
                                                     "required": [
-                                                        "followsToday"
+                                                        "followsToday",
+                                                        "caldav"
                                                     ],
                                                     "properties": {
                                                         "followsToday": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "caldav": {
                                                             "type": "boolean"
                                                         }
                                                     }

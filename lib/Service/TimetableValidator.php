@@ -64,7 +64,7 @@ class TimetableValidator extends DocumentValidator {
 			'days' => $this->days($input),
 			'firstDay' => $this->firstDay($input),
 			'activities' => $activities,
-		];
+		] + $this->archived($input);
 	}
 
 	/**

@@ -23,15 +23,20 @@ use OCP\Files\ForbiddenException;
 use OCP\Files\GenericFileException;
 use OCP\Files\IFilenameValidator;
 use OCP\Files\IRootFolder;
+use OCP\Files\Lock\ILock;
+use OCP\Files\Lock\ILockManager;
+use OCP\Files\Lock\LockContext;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
+use OCP\IConfig;
 use OCP\Lock\LockedException;
 use OCP\Lockdown\ILockdownManager;
 use Psr\Log\LoggerInterface;
 
 /**
- * Keeps each document as one JSON file in a subfolder of the user's "Timetable" folder.
+ * Keeps each document as one JSON file in a subfolder of the user's ".Timetable" folder. The dot
+ * hides it in the Files app, unless the user chooses to see hidden files.
  *
  * The files are the only copy of the data: the user can back them up, move them
  * to another server or sync them with any WebDAV client. The ID inside the file
@@ -41,7 +46,9 @@ use Psr\Log\LoggerInterface;
  * @psalm-import-type TimetableProblem from ResponseDefinitions
  */
 abstract class DocumentStorage {
-	public const FOLDER = 'Timetable';
+	public const FOLDER = '.Timetable';
+	/** Where versions up to 0.5.0 kept the documents. The folder is renamed when it is first used. */
+	public const OLD_FOLDER = 'Timetable';
 	/** The folders inside of it. Each kind of document has its own. */
 	public const TIMETABLES = 'Timetables';
 	public const TASK_LISTS = 'Tasks';
@@ -62,6 +69,8 @@ abstract class DocumentStorage {
 		private readonly DocumentValidator $validator,
 		private readonly LoggerInterface $logger,
 		private readonly ILockdownManager $lockdownManager,
+		private readonly IConfig $config,
+		private readonly ILockManager $lockManager,
 	) {
 	}
 
@@ -71,7 +80,7 @@ abstract class DocumentStorage {
 	abstract protected function subfolder(): string;
 
 	/**
-	 * Whether files in the "Timetable" folder itself also count.
+	 * Whether files in the ".Timetable" folder itself also count.
 	 */
 	protected function usesRoot(): bool {
 		return false;
@@ -107,7 +116,13 @@ abstract class DocumentStorage {
 				continue;
 			}
 
-			$result = $this->read($file, $path);
+			try {
+				$result = $this->read($file, $path);
+			} catch (LockedException) {
+				// Another request is writing it, or a crashed one left its lock. Only this file has to wait.
+				$problems[] = ['fileName' => $path, 'reason' => 'locked'];
+				continue;
+			}
 			if (is_string($result)) {
 				$id = $this->damagedId($file, $result);
 				$problems[] = ['fileName' => $path, 'reason' => $result] + ($id === null ? [] : ['id' => $id]);
@@ -124,11 +139,19 @@ abstract class DocumentStorage {
 			static fn (StoredDocument $a, StoredDocument $b): int
 				=> strnatcasecmp($a->name(), $b->name()) ?: strcmp($a->id(), $b->id()),
 		);
-		return new Listing($documents, $problems, count($this->allFiles($root)));
+		return new Listing($documents, $problems, count($this->allFiles($root)), $this->folderId($root));
 	}
 
 	/**
-	 * Moves documents that are in the "Timetable" folder itself, where the first version of the app
+	 * Changes if the folder is another one than before, for example after the server lost its data. Clients
+	 * then know that the documents that are missing were not deleted by the user.
+	 */
+	private function folderId(Folder $root): string {
+		return substr(hash('sha256', $this->config->getSystemValueString('instanceid') . ':' . $root->getId()), 0, 16);
+	}
+
+	/**
+	 * Moves documents that are in the ".Timetable" folder itself, where the first version of the app
 	 * kept them, to their subfolder. Files that can not be used stay where they are.
 	 *
 	 * They are also found where they are, so nothing is lost if this does not work. Only call this
@@ -203,9 +226,9 @@ abstract class DocumentStorage {
 			if (strlen($content) > $file->getSize()) {
 				$this->checkTotalSize($folder, $content, $file->getId());
 			}
-			$this->patiently(static function () use ($file, $content): void {
+			$this->patiently(fn () => $this->throughEditorLock($file, static function () use ($file, $content): void {
 				$file->putContent($content);
-			});
+			}));
 			// The file follows the name of the document, unless only other things changed:
 			// then a name that the user picked in the Files app is kept.
 			if ($document['name'] !== $current->name()) {
@@ -228,9 +251,9 @@ abstract class DocumentStorage {
 		$this->guard(function () use ($userId, $current): void {
 			$folder = $this->existingFolder($userId);
 			$file = $this->unchangedFile($folder, $current);
-			$this->patiently(static function () use ($file): void {
+			$this->patiently(fn () => $this->throughEditorLock($file, static function () use ($file): void {
 				$file->delete();
-			});
+			}));
 			// A storage that refuses to delete a file does not always say so.
 			if ($folder->nodeExists($current->fileName)) {
 				throw new NotPermittedException();
@@ -282,7 +305,47 @@ abstract class DocumentStorage {
 				'This app password is not allowed to access the files',
 			);
 		}
-		return $this->child($this->rootFolder->getUserFolder($userId), self::FOLDER, $userId);
+		$home = $this->rootFolder->getUserFolder($userId);
+		return $this->child($home, self::FOLDER, $userId) ?? $this->oldFolder($home, $userId);
+	}
+
+	/**
+	 * Renames the folder of versions up to 0.5.0, so that it is hidden. Moving keeps its ID, so
+	 * `folderId` stays the same, and clients see no change.
+	 *
+	 * A folder of that name is only taken if it has documents, because the user may have one of their
+	 * own. If it can not be renamed, it stays in use where it is, so that nothing looks deleted.
+	 */
+	private function oldFolder(Folder $home, string $userId): ?Folder {
+		try {
+			$old = $this->child($home, self::OLD_FOLDER, $userId);
+		} catch (StorageException) {
+			// A file, or a folder of somebody else: it was never used, and is not in the way any more.
+			return null;
+		}
+		if ($old === null || !$this->hasDocuments($old)) {
+			return null;
+		}
+		try {
+			$moved = $old->move($home->getPath() . '/' . self::FOLDER);
+			return $moved instanceof Folder ? $moved : null;
+		} catch (\Exception $e) {
+			// Another request may have renamed it at the same time.
+			$this->logger->info('Could not hide the folder: {error}', ['error' => $this->describe($e)]);
+			return $this->child($home, self::FOLDER, $userId) ?? $old;
+		}
+	}
+
+	private function hasDocuments(Folder $folder): bool {
+		foreach ($folder->getDirectoryListing() as $node) {
+			$name = $node->getName();
+			if ($node instanceof Folder
+				? in_array($name, [self::TIMETABLES, self::TASK_LISTS], true)
+				: str_ends_with($name, self::EXTENSION)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -330,7 +393,7 @@ abstract class DocumentStorage {
 	}
 
 	/**
-	 * @return array<string, File> the files of this kind of document by their path in the "Timetable"
+	 * @return array<string, File> the files of this kind of document by their path in the ".Timetable"
 	 *                             folder, oldest first
 	 */
 	private function files(Folder $root): array {
@@ -494,6 +557,31 @@ abstract class DocumentStorage {
 	}
 
 	/**
+	 * Writes a file that an editor such as Text keeps locked.
+	 *
+	 * Opening a file in an editor locks it for all other apps (files_lock, "Temporary files lock"), until the
+	 * editor closes it. An editor that never loaded, for example in the Nextcloud app for iOS, keeps the lock
+	 * until the background jobs of the server clean it up, so the app could not save anything for a long time.
+	 * The app acts for the owner of the file, and the editor notices that the file changed. Locks that the user
+	 * made by hand, or that WebDAV clients made, are kept.
+	 */
+	private function throughEditorLock(File $file, \Closure $operation): void {
+		try {
+			$locks = $this->lockManager->isLockProviderAvailable() ? $this->lockManager->getLocks($file->getId()) : [];
+		} catch (\Exception $e) {
+			$this->logger->info('Could not look for locks: {error}', ['error' => $this->describe($e)]);
+			$locks = [];
+		}
+		$lock = $locks[0] ?? null;
+		if ($lock === null || $lock->getType() !== ILock::TYPE_APP || $this->lockManager->getLockInScope() !== null) {
+			$operation();
+			return;
+		}
+		$this->logger->info('Saving a file that {app} keeps locked', ['app' => $lock->getOwner()]);
+		$this->lockManager->runInScope(new LockContext($file, ILock::TYPE_APP, $lock->getOwner()), $operation);
+	}
+
+	/**
 	 * Waits for a moment if another request is reading or writing the file.
 	 *
 	 * @template R
@@ -547,7 +635,7 @@ abstract class DocumentStorage {
 	}
 
 	/**
-	 * @param string $path the file in the "Timetable" folder
+	 * @param string $path the file in the ".Timetable" folder
 	 * @return string its path afterwards
 	 */
 	private function rename(File $file, string $path, string $name): string {
@@ -558,7 +646,9 @@ abstract class DocumentStorage {
 		try {
 			$folder = $file->getParent();
 			$newName = $this->freeFileName($folder, $name);
-			$file->move($folder->getPath() . '/' . $newName);
+			$this->throughEditorLock($file, static function () use ($file, $folder, $newName): void {
+				$file->move($folder->getPath() . '/' . $newName);
+			});
 		} catch (\Exception $e) {
 			// The content is saved already, and the name of the file has no meaning to the app.
 			$this->logger->info('Could not rename a file: {error}', ['error' => $this->describe($e)]);

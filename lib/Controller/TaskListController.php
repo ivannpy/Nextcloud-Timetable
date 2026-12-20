@@ -71,7 +71,9 @@ class TaskListController extends DocumentOCSController {
 			'activeId' => $this->service->active($this->user(), $listing, $today)?->id(),
 			'chosenId' => $this->service->chosenId($this->user()) ?: null,
 			'followsToday' => $this->service->followsToday($this->user()),
+			'caldav' => $this->service->usesCalDav($this->user()),
 			'fileCount' => $listing->fileCount,
+			'folderId' => $listing->folderId,
 			'taskLists' => array_map(static fn (StoredDocument $taskList): array => [
 				'id' => $taskList->id(),
 				'name' => $taskList->name(),
@@ -84,6 +86,7 @@ class TaskListController extends DocumentOCSController {
 					$taskList->document['tasks'],
 					static fn (array $task): bool => $task['completedAt'] === null,
 				)),
+				'archived' => $taskList->document['archived'] ?? false,
 			], $listing->documents),
 			'problems' => $listing->problems,
 		]);
@@ -155,19 +158,28 @@ class TaskListController extends DocumentOCSController {
 	}
 
 	/**
-	 * Choose whether widgets switch to the list of the day
+	 * Change the settings of the lists. A setting that is left out stays as it is.
 	 *
-	 * @param bool $followsToday Whether the list that is named after the current day is shown once there is one
-	 * @return DataResponse<Http::STATUS_OK, array{followsToday: bool}, array{}>
+	 * @param ?bool $followsToday Whether widgets switch to the list that is named after the current day once there is one
+	 * @param ?bool $caldav Whether the lists are also calendars over CalDAV, for other task apps
+	 * @return DataResponse<Http::STATUS_OK, array{followsToday: bool, caldav: bool}, array{}>
 	 *
 	 * 200: Setting saved
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 120, period: 60)]
 	#[ApiRoute(verb: 'PUT', url: '/api/v1/tasklists/settings')]
-	public function setSettings(bool $followsToday): DataResponse {
-		$this->service->setFollowsToday($this->user(), $followsToday);
-		return new DataResponse(['followsToday' => $followsToday]);
+	public function setSettings(?bool $followsToday = null, ?bool $caldav = null): DataResponse {
+		if ($followsToday !== null) {
+			$this->service->setFollowsToday($this->user(), $followsToday);
+		}
+		if ($caldav !== null) {
+			$this->service->setUsesCalDav($this->user(), $caldav);
+		}
+		return new DataResponse([
+			'followsToday' => $this->service->followsToday($this->user()),
+			'caldav' => $this->service->usesCalDav($this->user()),
+		]);
 	}
 
 	/**

@@ -22,6 +22,14 @@ class TaskListValidatorTest extends TestCase {
 		self::assertSame($list, (new TaskListValidator())->validate($list));
 	}
 
+	public function testKeepsOnlyAnArchivedTrue(): void {
+		$validator = new TaskListValidator();
+		self::assertSame(Fixtures::taskList(['archived' => true]), $validator->validate(Fixtures::taskList(['archived' => true])));
+		self::assertSame(Fixtures::taskList(), $validator->validate(Fixtures::taskList(['archived' => false])));
+		$this->expectExceptionMessage('must be true or false');
+		$validator->validate(Fixtures::taskList(['archived' => 'yes']));
+	}
+
 	public function testNormalizes(): void {
 		$list = (new TaskListValidator())->validate(Fixtures::taskList([
 			'createdAt' => '2026-12-17T19:30:00.123Z',

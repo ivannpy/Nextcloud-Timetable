@@ -4,7 +4,7 @@
 -->
 
 <script setup>
-import { mdiArrowCollapseDown, mdiArrowCollapseUp, mdiArrowDown, mdiArrowUp, mdiCheckAll, mdiChevronDown, mdiChevronRight, mdiDeleteSweep, mdiPlus } from '@mdi/js'
+import { mdiArrowCollapseDown, mdiArrowCollapseUp, mdiArrowDown, mdiArrowUp, mdiCheckAll, mdiChevronDown, mdiChevronRight, mdiDelete, mdiDeleteSweep, mdiPlus } from '@mdi/js'
 import { translate as t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -24,7 +24,7 @@ const props = defineProps({
 	},
 })
 
-const emit = defineEmits(['add', 'complete', 'edit', 'clear', 'move'])
+const emit = defineEmits(['add', 'complete', 'edit', 'delete', 'clear', 'move'])
 
 const title = ref('')
 const showsDone = ref(false)
@@ -179,9 +179,9 @@ function add() {
 					<span v-if="task.due" class="task__due" :class="{ 'task__due--late': isLate(task) }">
 						{{ formatDay(task.due) }}
 					</span>
-					<NcActions v-if="key === 'open' && tasks.length > 1" :aria-label="t('timetable', 'Move')" @pointerdown.stop>
+					<NcActions :aria-label="t('timetable', 'Actions')" @pointerdown.stop>
 						<NcActionButton
-							v-for="{ name, icon, gap } in places(index)"
+							v-for="{ name, icon, gap } in key === 'open' && tasks.length > 1 ? places(index) : []"
 							:key="name"
 							closeAfterClick
 							:disabled="gap === index || gap === index + 1 || gap < 0 || gap > tasks.length"
@@ -190,6 +190,12 @@ function add() {
 								<NcIconSvgWrapper :path="icon" />
 							</template>
 							{{ name }}
+						</NcActionButton>
+						<NcActionButton closeAfterClick @click="emit('delete', task)">
+							<template #icon>
+								<NcIconSvgWrapper :path="mdiDelete" />
+							</template>
+							{{ t('timetable', 'Delete') }}
 						</NcActionButton>
 					</NcActions>
 				</li>
