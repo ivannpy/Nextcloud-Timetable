@@ -108,12 +108,15 @@ function createStore(requests, summarize, orders, orderKey) {
 	 * Adds a document and opens it.
 	 *
 	 * @param {object} document - The new document
+	 * @param {{open: boolean}} options - Whether to open it
 	 */
-	async function create(document) {
+	async function create(document, { open: opens = true } = {}) {
 		try {
 			const stored = await requests.create(document)
-			openRequest++
-			state.current = { etag: stored.etag, document: stored.document }
+			if (opens) {
+				openRequest++
+				state.current = { etag: stored.etag, document: stored.document }
+			}
 			remember(stored)
 		} catch (error) {
 			if (api.errorCode(error) !== 'conflict') {
@@ -121,7 +124,9 @@ function createStore(requests, summarize, orders, orderKey) {
 			}
 			// The ID is new, so an earlier attempt worked and only its answer got lost.
 			await update(document.id, () => document)
-			await open(document.id)
+			if (opens) {
+				await open(document.id)
+			}
 		}
 		state.activeId ??= document.id
 	}
@@ -134,13 +139,15 @@ function createStore(requests, summarize, orders, orderKey) {
 	 *
 	 * @param {string} id - ID of the document
 	 * @param {(document: object) => object} change - Returns the changed document
+	 * @return {Promise<{before: object, after: object}>} The versions before and after, to undo the change
 	 */
 	async function update(id, change) {
 		let base = state.current?.document.id === id ? state.current : await requests.fetch(id)
 		for (let attempt = 1; ; attempt++) {
 			try {
-				remember(await requests.update(change(base.document), base.etag))
-				return
+				const stored = await requests.update(change(base.document), base.etag)
+				remember(stored)
+				return { before: base.document, after: stored.document }
 			} catch (error) {
 				const code = api.errorCode(error)
 				if (!['conflict', 'locked'].includes(code) || attempt === 3) {

@@ -3,7 +3,9 @@
 
 import { describe, expect, it } from 'vitest'
 import cases from '../../docs/move-tasks.json'
-import { completeTask, createTask, createTaskList, dateName, localDay, moveTask, putTask, removeTasks, restoreTasks, timestamp } from '../../src/utils/tasks.js'
+import { createActivity, createSession, createTimetable } from '../../src/utils/document.js'
+import { mergeTaskList, mergeTimetable } from '../../src/utils/merge.js'
+import { applyMoves, completeTask, createTask, createTaskList, dateName, dayAfter, localDay, movesBack, moveTask, postponeTasks, putTask, removeTasks, restoreTasks, timestamp } from '../../src/utils/tasks.js'
 
 describe('tasks', () => {
 	it('names a list after the day', () => {
@@ -43,8 +45,82 @@ describe('tasks', () => {
 	it('adds, replaces and removes tasks', () => {
 		const [first, second] = [createTask({ title: 'A' }), createTask({ title: 'B' })]
 		const list = [first, second].reduce(putTask, createTaskList())
-		expect(putTask(list, { ...first, title: 'C' }).tasks.map(({ title }) => title)).toEqual(['C', 'B'])
+		// A new task goes to the top, like in the Apple clients.
+		expect(list.tasks.map(({ title }) => title)).toEqual(['B', 'A'])
+		expect(putTask(list, { ...first, title: 'C' }).tasks.map(({ title }) => title)).toEqual(['B', 'C'])
 		expect(removeTasks(list, [first.id]).tasks).toEqual([second])
 		expect(list.tasks).toHaveLength(2)
+	})
+
+	it('puts off a task to a later day', () => {
+		const now = new Date(2026, 11, 20, 9)
+		expect(dayAfter('2026-12-20', 'day', now)).toBe('2026-12-21')
+		expect(dayAfter('2026-12-20', 'threeDays', now)).toBe('2026-12-23')
+		expect(dayAfter('2026-12-28', 'week', now)).toBe('2027-01-04')
+		expect(dayAfter('2027-01-31', 'month', now)).toBe('2027-02-28')
+		// A list that is older than yesterday counts as the one for yesterday.
+		expect(dayAfter('2026-12-01', 'day', now)).toBe('2026-12-20')
+		expect(dayAfter('2026-12-19', 'day', now)).toBe('2026-12-20')
+	})
+
+	it('moves several tasks together and back', () => {
+		const list = createTaskList({ tasks: ['a', 'b', 'c', 'd', 'e'].map((id) => createTask({ id, title: id })) })
+		const ids = (result) => result.tasks.map(({ id }) => id)
+		// b and d go below e, as the menu of a selection does it.
+		const moves = [{ id: 'b', place: { after: 'e', before: null } }, { id: 'd', place: { after: 'b', before: null } }]
+		const moved = applyMoves(list, moves)
+		expect(ids(moved)).toEqual(['a', 'c', 'e', 'b', 'd'])
+		expect(ids(applyMoves(moved, movesBack(list, moves)))).toEqual(['a', 'b', 'c', 'd', 'e'])
+	})
+
+	it('moves open tasks to the top of the other list', () => {
+		const [a, b, done] = [
+			createTask({ title: 'A', due: '2026-12-20' }),
+			createTask({ title: 'B', due: '2027-03-01' }),
+			createTask({ title: 'Done', completedAt: '2026-12-20T10:00:00Z' }),
+		]
+		const old = createTask({ title: 'Old' })
+		const source = createTaskList({ tasks: [a, b, done] })
+		const target = createTaskList({ tasks: [old] })
+		const result = postponeTasks(source, target, [a.id, b.id, done.id], { from: '2026-12-20', to: '2026-12-21' })
+		expect(result.source.tasks).toEqual([done])
+		expect(result.target.tasks.map(({ title, due }) => [title, due])).toEqual([['A', '2026-12-21'], ['B', '2027-03-01'], ['Old', null]])
+	})
+})
+
+describe('merge', () => {
+	const titles = (list) => list.tasks.map(({ title }) => title)
+
+	it('takes back a deletion and keeps what happened after it', () => {
+		const [a, b, c] = ['A', 'B', 'C'].map((title) => createTask({ title }))
+		const before = createTaskList({ tasks: [a, b, c] })
+		const after = removeTasks(before, [b.id])
+		const current = completeTask(putTask(after, createTask({ title: 'New' })), c.id, '2026-12-20T10:00:00Z')
+		const undone = mergeTaskList(before, current, after)
+		expect(titles(undone)).toEqual(['New', 'A', 'B', 'C'])
+		expect(undone.tasks[3].completedAt).toBe('2026-12-20T10:00:00Z')
+	})
+
+	it('takes back a new task and a completion', () => {
+		const a = createTask({ title: 'A' })
+		const before = createTaskList({ tasks: [a] })
+		const after = completeTask(putTask(before, createTask({ title: 'New' })), a.id, '2026-12-20T10:00:00Z')
+		const undone = mergeTaskList(before, after, after)
+		expect(undone).toEqual(before)
+	})
+
+	it('keeps the archive of a list unless the change was the archive', () => {
+		const before = createTaskList({ name: 'A' })
+		const after = { ...before, name: 'B' }
+		const current = { ...after, archived: true }
+		expect(mergeTaskList(before, current, after)).toEqual({ ...before, archived: true })
+	})
+
+	it('takes back the move of a session', () => {
+		const session = createSession({ day: 1, start: '09:00', end: '10:00' })
+		const before = createTimetable({ activities: [createActivity({ name: 'X', sessions: [session] })] })
+		const after = { ...before, activities: [{ ...before.activities[0], sessions: [{ ...session, day: 2, start: '11:00', end: '12:00' }] }] }
+		const current = { ...after, name: 'Renamed' }
+		expect(mergeTimetable(before, current, after)).toEqual({ ...before, name: 'Renamed' })
 	})
 })

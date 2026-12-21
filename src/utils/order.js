@@ -43,9 +43,21 @@ function datePattern(locale) {
  * @param {string} list.createdAt - When it was made
  * @return {?string} The day, such as `2026-12-17`, or null if the name does not start with a date
  */
-export function namedDay({ name, createdAt }) {
+export function namedDay(list) {
+	return dayInName(list)?.day ?? null
+}
+
+/**
+ * @param {object} list - Summary of a list
+ * @param {string} list.name - Its name
+ * @param {string} list.createdAt - When it was made
+ * @return {?{day: string, isWholeName: boolean}} The day, and whether the name is only the date
+ */
+function dayInName({ name, createdAt }) {
 	const { pattern, months } = datePattern(getCanonicalLocale())
-	const found = pattern.exec(name.trim().toLowerCase())?.groups
+	const text = name.trim().toLowerCase()
+	const match = pattern.exec(text)
+	const found = match?.groups
 	if (!found) {
 		return null
 	}
@@ -57,7 +69,25 @@ export function namedDay({ name, createdAt }) {
 		// There is no February 30.
 		.filter((date) => date.getMonth() === month)
 		.sort((a, b) => Math.abs(a - created) - Math.abs(b - created))
-	return best ? localDay(best) : null
+	return best ? { day: localDay(best), isWholeName: match[0].length === text.length } : null
+}
+
+/**
+ * The list for a day, the same one that widgets would show on that day: the one whose name is only
+ * the date goes first, and then the oldest one.
+ *
+ * @param {object[]} lists - Summaries of the lists
+ * @param {string} day - The day, such as `2026-12-17`
+ * @return {?object} The summary of the list, or null if there is none
+ */
+export function listForDay(lists, day) {
+	const candidates = lists
+		.map((list) => ({ list, found: dayInName(list) }))
+		.filter(({ found }) => found?.day === day)
+	candidates.sort((a, b) => Number(b.found.isWholeName) - Number(a.found.isWholeName)
+		|| a.list.createdAt.localeCompare(b.list.createdAt)
+		|| a.list.id.localeCompare(b.list.id))
+	return candidates[0]?.list ?? null
 }
 
 // Each of these tells which one of two summaries goes first.

@@ -11,7 +11,18 @@ client has to do to keep working or to not lose data. The details are in
 
 ## [Unreleased]
 
+### Added
+
+- Tasks of a list that is named after a day can be postponed by 1 day, 3 days, 1 week or 1 month, from their menu, like in the Apple clients. The task goes to the top of the list for that day, which is made if there is none, and leaves the old one. A due date on the day of the old list moves with it; a later one stays. A list older than yesterday counts as the one for yesterday. The notice that appears has "Undo".
+- Every change to a timetable or a list can be undone and done again, like in the Apple clients: adding, completing, reopening, editing, moving, postponing and deleting tasks, deleting completed ones, renaming a list, and adding, editing, moving and deleting activities and editing a timetable. The buttons are next to the title, and the keys are Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac). Undo takes back only that change, not what happened after it, also on other devices. Creating, deleting and archiving whole timetables and lists can not be undone, as before.
+
+- Several tasks can be selected, like on macOS: a click selects a task, Ctrl or Cmd adds one, and Shift adds the ones in between. The menu "…" of a selected task, which a right click also opens, acts on all of them: complete or reopen, postpone, move and delete. A drag and Alt+Up or Alt+Down move them together. A double click or Enter opens a task, and Escape ends the selection. On a touch screen a tap still opens the task.
+
 ### Changed
+
+- A click on a task selects it instead of opening it. A double click or Enter opens it, and the menu has "Edit".
+- A new task goes to the top of the list, like in the Apple clients. Before, it went to the bottom.
+- The menu of a task is always "…", also when it only has "Delete". Before, the only open task showed a loose trash icon instead.
 
 - The visual style guide (`docs/guia-de-estilo.md`) only has what is particular to Timetable: navigation, archived items, tasks, settings and file warnings. What Timetable shares with the Calendar app is in the common documentation, `Nextcloud-Common`, and the guide links to it.
 - The links to the common documentation point to its repository on GitHub, [Nextcloud-Common](https://github.com/ivannpy/Nextcloud-Common), instead of a folder next to this one.

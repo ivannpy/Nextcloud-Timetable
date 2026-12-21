@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LIST_ORDERS, namedDay } from '../../src/utils/order.js'
+import { LIST_ORDERS, listForDay, namedDay } from '../../src/utils/order.js'
 import { dateName } from '../../src/utils/tasks.js'
 
 const l10n = vi.hoisted(() => ({ locale: 'es-MX' }))
@@ -23,6 +23,18 @@ describe('order', () => {
 			expect(namedDay(list(name))).toBe(`2026-${String(month + 1).padStart(2, '0')}-03`)
 			expect(namedDay(list(`${name} (2)`))).toBe(namedDay(list(name)))
 		}
+	})
+
+	it('finds the list for a day like the widgets', () => {
+		const lists = [
+			list('21 de diciembre, compras', '2026-12-17T10:00:00Z'),
+			list('21 de diciembre de 2026 (2)', '2026-12-18T10:00:00Z'),
+			list('21 de diciembre de 2026', '2026-12-19T10:00:00Z'),
+			list('Ideas'),
+		]
+		expect(listForDay(lists, '2026-12-21').name).toBe('21 de diciembre de 2026')
+		expect(listForDay(lists.slice(0, 1), '2026-12-21').name).toBe('21 de diciembre, compras')
+		expect(listForDay(lists, '2026-12-22')).toBeNull()
 	})
 
 	it('reads dates that people type', () => {

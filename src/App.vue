@@ -4,7 +4,7 @@
 -->
 
 <script setup>
-import { mdiArchiveArrowDown, mdiArchiveArrowUp, mdiArchiveOutline, mdiCalendarClock, mdiCalendarPlus, mdiCheckboxMarkedOutline, mdiCheckCircle, mdiCog, mdiContentCopy, mdiDelete, mdiFormatListChecks, mdiPencil, mdiPin, mdiPinOff, mdiPlus, mdiSort } from '@mdi/js'
+import { mdiArchiveArrowDown, mdiArchiveArrowUp, mdiArchiveOutline, mdiCalendarClock, mdiCalendarPlus, mdiCheckboxMarkedOutline, mdiCheckCircle, mdiCog, mdiContentCopy, mdiDelete, mdiFormatListChecks, mdiPencil, mdiPin, mdiPinOff, mdiPlus, mdiRedo, mdiSort, mdiUndo } from '@mdi/js'
 import { getCapabilities } from '@nextcloud/capabilities'
 import { showError, showInfo, showUndo } from '@nextcloud/dialogs/toast'
 import { translate as t } from '@nextcloud/l10n'
@@ -35,9 +35,10 @@ import { errorCode, timetables as timetableRequests } from './services/api.js'
 import { useStores } from './store.js'
 import { nextColor } from './utils/color.js'
 import { applyEdit, copyTimetable, createActivity, createSession, createTimetable, freeName, MAX_ACTIVITIES, MAX_FILES, moveSession, putActivity, removeActivity, sortSessions } from './utils/document.js'
-import { LIST_ORDERS, TIMETABLE_ORDERS } from './utils/order.js'
+import { mergeTaskList, mergeTimetable } from './utils/merge.js'
+import { LIST_ORDERS, listForDay, namedDay, TIMETABLE_ORDERS } from './utils/order.js'
 import { readSetting, writeSetting } from './utils/settings.js'
-import { completeTask, createTask, createTaskList, dateName, MAX_TASKS, moveTask, putTask, removeTasks, restoreTasks, timestamp } from './utils/tasks.js'
+import { applyMoves, completeTask, createTask, createTaskList, dateName, dayAfter, formatDay, MAX_TASKS, movesBack, noonOf, postponeTasks, putTask, removeTasks, timestamp } from './utils/tasks.js'
 import { themeVariables } from './utils/theme.js'
 import { dayName, defaultFirstDay, formatTime, isoDay } from './utils/time.js'
 
@@ -198,6 +199,199 @@ async function attemptAndClose(operation) {
 	return worked
 }
 
+/*
+ * Undo, as in the Apple clients: every change to the content of a timetable or a list can be taken
+ * back, and then done again. Creating, deleting and archiving whole timetables and lists can not.
+ * An entry has a name and steps. A step is undone by `run`, which returns the step that redoes it.
+ * Undo takes back only that change, not what happened after it, also on other devices.
+ */
+
+/** What can be undone, the newest one last */
+const undoStack = shallowRef([])
+/** What was undone and can be done again, the newest one last */
+const redoStack = shallowRef([])
+const MAX_UNDO = 50
+/** Whether an undo or a redo is running, so that a second key press does not start another one */
+const undoing = ref(false)
+
+const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+/**
+ * Saves a change to a timetable, or to a list that is not the open one.
+ *
+ * @param {boolean} isList - Whether it is a list
+ * @param {string} id - Its ID
+ * @param {(document: object) => object} change - Returns the changed document
+ * @return {Promise<?{before: object, after: object}>} The versions before and after, or null if it failed
+ */
+async function saveChange(isList, id, change) {
+	if (isList) {
+		return changeList(id, change)
+	}
+	let result = null
+	const worked = await attempt(async () => {
+		result = await store.update(id, change)
+	})
+	return worked ? result : null
+}
+
+/**
+ * @param {boolean} isList - Whether it is a list
+ * @param {string} id - Its ID
+ * @param {{before: object, after: object}} change - The change to take back
+ * @return {object} The step that takes it back
+ */
+function revertStep(isList, id, { before, after }) {
+	const merge = isList ? mergeTaskList : mergeTimetable
+	return {
+		async run() {
+			const result = await saveChange(isList, id, (current) => merge(before, current, after))
+			return result && revertStep(isList, id, result)
+		},
+	}
+}
+
+/**
+ * The move back is a move too, so that it also works after a change of another device.
+ *
+ * @param {string} listId - ID of the list
+ * @param {{id: string, place: object}[]} moves - Moves of tasks, in this order
+ * @return {object} The step that makes them
+ */
+function moveStep(listId, moves) {
+	return {
+		async run() {
+			const result = await changeList(listId, (list) => applyMoves(list, moves))
+			return result && moveStep(listId, movesBack(result.before, moves))
+		},
+	}
+}
+
+/**
+ * Remembers a change that the user made, so that they can undo it.
+ *
+ * @param {string} name - What the user did, such as "Add task"
+ * @param {Array<?object>} steps - Steps that undo it, in the order in which it was done
+ * @return {?object} The entry, or null if nothing changed
+ */
+function record(name, steps) {
+	const done = steps.filter(Boolean)
+	if (done.length === 0) {
+		return null
+	}
+	const entry = { name, steps: done }
+	undoStack.value = [...undoStack.value, entry].slice(-MAX_UNDO)
+	redoStack.value = []
+	return entry
+}
+
+/**
+ * @param {boolean} isList - Whether it is a list
+ * @param {string} id - Its ID
+ * @param {?{before: object, after: object}} change - A change that was saved, or null
+ * @return {?object} The step that takes it back, or null if there is nothing to take back
+ */
+const changeStep = (isList, id, change) => change && !isSame(change.before, change.after) ? revertStep(isList, id, change) : null
+
+/**
+ * Runs the steps of an entry backwards and returns the entry that does it again.
+ *
+ * @param {object} entry - The entry
+ * @return {Promise<?object>} The opposite entry, or null if nothing could be done
+ */
+async function runEntry(entry) {
+	const opposite = []
+	for (const step of entry.steps.toReversed()) {
+		const back = await step.run()
+		if (back === null) {
+			break
+		}
+		opposite.unshift(back)
+	}
+	return opposite.length ? { name: entry.name, steps: opposite } : null
+}
+
+/**
+ * Takes back a change, also one that is not the last one, such as from the notice of a deletion.
+ *
+ * @param {object} entry - The change, from the stack of undo
+ */
+async function undoEntry(entry) {
+	if (undoing.value || !undoStack.value.includes(entry)) {
+		return
+	}
+	undoing.value = true
+	undoStack.value = undoStack.value.filter((other) => other !== entry)
+	try {
+		const opposite = await runEntry(entry)
+		if (opposite) {
+			redoStack.value = [...redoStack.value, opposite]
+		}
+		await updateShownList()
+	} finally {
+		undoing.value = false
+	}
+}
+
+/** The buttons next to the title */
+const undoButtons = computed(() => [
+	{ key: 'undo', icon: mdiUndo, label: t('timetable', 'Undo'), action: undo, entry: undoStack.value.at(-1) },
+	{ key: 'redo', icon: mdiRedo, label: t('timetable', 'Redo'), action: redo, entry: redoStack.value.at(-1) },
+])
+
+/**
+ * Takes back the last change.
+ */
+function undo() {
+	const entry = undoStack.value.at(-1)
+	if (entry) {
+		undoEntry(entry)
+	}
+}
+
+/**
+ * Does again what was undone last.
+ */
+async function redo() {
+	const entry = redoStack.value.at(-1)
+	if (!entry || undoing.value) {
+		return
+	}
+	undoing.value = true
+	redoStack.value = redoStack.value.slice(0, -1)
+	try {
+		const opposite = await runEntry(entry)
+		if (opposite) {
+			undoStack.value = [...undoStack.value, opposite].slice(-MAX_UNDO)
+		}
+		await updateShownList()
+	} finally {
+		undoing.value = false
+	}
+}
+
+/**
+ * Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac), or Ctrl+Y. Text fields keep their own undo.
+ *
+ * @param {KeyboardEvent} event - The key
+ */
+function onUndoKey(event) {
+	const key = event.key.toLowerCase()
+	if (!(event.ctrlKey || event.metaKey) || event.altKey || !['z', 'y'].includes(key) || dialog.value !== null) {
+		return
+	}
+	const target = event.target
+	if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) {
+		return
+	}
+	event.preventDefault()
+	if (key === 'z' && !event.shiftKey) {
+		undo()
+	} else {
+		redo()
+	}
+}
+
 /**
  * @param {object} session - Where the new activity starts
  */
@@ -237,11 +431,15 @@ function editActivity(item) {
  * @param {object} item - The activity to save
  */
 function saveActivity(item) {
-	const { timetableId, item: before } = dialog.value
-	attemptAndClose(() => store.update(timetableId, (current) => {
-		const newest = current.activities.find(({ id }) => id === item.id)
-		return putActivity(current, newest ? applyEdit(newest, before, item) : item)
-	}))
+	const { timetableId, item: before, isNew } = dialog.value
+	let change = null
+	attemptAndClose(async () => {
+		change = await store.update(timetableId, (current) => {
+			const newest = current.activities.find(({ id }) => id === item.id)
+			return putActivity(current, newest ? applyEdit(newest, before, item) : item)
+		})
+		record(isNew ? t('timetable', 'Add activity') : t('timetable', 'Edit activity'), [changeStep(false, timetableId, change)])
+	})
 }
 
 /**
@@ -249,11 +447,13 @@ function saveActivity(item) {
  */
 async function deleteActivity() {
 	const { timetableId, item } = dialog.value
-	if (await attemptAndClose(() => store.update(timetableId, (current) => removeActivity(current, item.id)))) {
-		showUndo(
-			t('timetable', '"{name}" was deleted', { name: item.name }, PLAIN),
-			() => attempt(() => store.update(timetableId, (current) => putActivity(current, item))),
-		)
+	let entry = null
+	const worked = await attemptAndClose(async () => {
+		const change = await store.update(timetableId, (current) => removeActivity(current, item.id))
+		entry = record(t('timetable', 'Delete activity'), [changeStep(false, timetableId, change)])
+	})
+	if (worked && entry) {
+		showUndo(t('timetable', '"{name}" was deleted', { name: item.name }, PLAIN), () => undoEntry(entry))
 	}
 }
 
@@ -261,14 +461,14 @@ async function deleteActivity() {
  * @param {string} timetableId - ID of the timetable
  * @param {string} sessionId - ID of the session
  * @param {{day: number, start: string}} to - Where the session goes
- * @return {Promise<boolean>} Whether it worked
+ * @return {Promise<?{before: object, after: object}>} The versions before and after, or null if it failed
  */
 async function move(timetableId, sessionId, to) {
 	const pending = { timetableId, sessionId, to }
 	moves.value = [...moves.value, pending]
-	const worked = await attempt(() => store.update(timetableId, (current) => moveSession(current, sessionId, to)))
+	const change = await saveChange(false, timetableId, (current) => moveSession(current, sessionId, to))
 	moves.value = moves.value.filter((other) => other !== pending)
-	return worked
+	return change
 }
 
 let undoToast
@@ -281,11 +481,12 @@ let undoToast
 async function moveBlock({ item, session }, to) {
 	const { id } = timetable.value
 	undoToast?.hideToast()
-	if (await move(id, session.id, to)) {
+	const entry = record(t('timetable', 'Move activity'), [changeStep(false, id, await move(id, session.id, to))])
+	if (entry) {
 		undoToast?.hideToast()
 		undoToast = showUndo(
 			t('timetable', '"{name}" was moved to {day}, {time}', { name: item.name, day: dayName(to.day), time: formatTime(to.start) }, PLAIN),
-			() => move(id, session.id, { day: session.day, start: session.start }),
+			() => undoEntry(entry),
 		)
 	}
 }
@@ -340,7 +541,8 @@ function addTaskList() {
 function renameTaskList(id, name) {
 	if (name.trim() !== '') {
 		attempt(async () => {
-			await listStore.update(id, (current) => ({ ...current, name: name.trim() }))
+			const change = await listStore.update(id, (current) => ({ ...current, name: name.trim() }))
+			record(t('timetable', 'Rename task list'), [changeStep(true, id, change)])
 			await updateShownList()
 		})
 	}
@@ -391,15 +593,18 @@ let listQueue = Promise.resolve()
  *
  * @param {string} listId - ID of the list
  * @param {(list: object) => object} change - Returns the changed list
- * @return {Promise<boolean>} Whether it was saved
+ * @return {Promise<?{before: object, after: object}>} The versions before and after, or null if it was not saved
  */
 function changeList(listId, change) {
 	const pending = { listId, change }
 	listChanges.value = [...listChanges.value, pending]
 	const saved = listQueue.then(async () => {
-		const worked = await attempt(() => listStore.update(listId, change))
+		let result = null
+		const worked = await attempt(async () => {
+			result = await listStore.update(listId, change)
+		})
 		listChanges.value = listChanges.value.filter((other) => other !== pending)
-		return worked
+		return worked ? result : null
 	})
 	listQueue = saved
 	return saved
@@ -414,16 +619,36 @@ function addTask(title) {
 		return
 	}
 	const task = createTask({ title })
-	changeList(taskList.value.id, (list) => putTask(list, task))
+	const listId = taskList.value.id
+	changeList(listId, (list) => putTask(list, task))
+		.then((change) => record(t('timetable', 'Add task'), [changeStep(true, listId, change)]))
 }
 
 /**
- * @param {object} task - The task
- * @param {boolean} isDone - Whether it is done now
+ * @param {object[]} tasks - The tasks
+ * @param {boolean} isDone - Whether they are done now
  */
-function setDone(task, isDone) {
+function setDone(tasks, isDone) {
 	const completedAt = isDone ? timestamp() : null
-	changeList(taskList.value.id, (list) => completeTask(list, task.id, completedAt))
+	const listId = taskList.value.id
+	const names = tasks.length === 1
+		? [t('timetable', 'Complete task'), t('timetable', 'Reopen task')]
+		: [t('timetable', 'Complete tasks'), t('timetable', 'Reopen tasks')]
+	changeList(listId, (list) => tasks.reduce((result, { id }) => completeTask(result, id, completedAt), list))
+		.then((change) => record(names[isDone ? 0 : 1], [changeStep(true, listId, change)]))
+}
+
+/**
+ * Moves tasks in a way that the user can undo.
+ *
+ * @param {{id: string, place: {after: ?string, before: ?string}}[]} moves - Moves of tasks, in this order
+ */
+async function moveListTasks(moves) {
+	const listId = taskList.value.id
+	const change = await changeList(listId, (list) => applyMoves(list, moves))
+	if (change && !isSame(change.before, change.after)) {
+		record(moves.length === 1 ? t('timetable', 'Move task') : t('timetable', 'Move tasks'), [moveStep(listId, movesBack(change.before, moves))])
+	}
 }
 
 /**
@@ -431,10 +656,70 @@ function setDone(task, isDone) {
  */
 function saveTask(task) {
 	const { listId, task: before } = dialog.value
-	attemptAndClose(() => listStore.update(listId, (list) => {
-		const newest = list.tasks.find(({ id }) => id === task.id)
-		return putTask(list, newest ? applyEdit(newest, before, task) : task)
-	}))
+	attemptAndClose(async () => {
+		const change = await listStore.update(listId, (list) => {
+			const newest = list.tasks.find(({ id }) => id === task.id)
+			return putTask(list, newest ? applyEdit(newest, before, task) : task)
+		})
+		record(t('timetable', 'Edit task'), [changeStep(true, listId, change)])
+	})
+}
+
+/**
+ * Moves open tasks to the top of the list for a later day, which is made if there is none. Only a
+ * list that is named after a day can do this. Undo takes them back, also from a list that it made.
+ *
+ * @param {object[]} tasks - The tasks
+ * @param {string} delay - One of `DELAYS`
+ */
+function postpone(tasks, delay) {
+	const source = taskList.value
+	const from = namedDay(source)
+	const ids = tasks.filter(({ completedAt }) => completedAt === null).map(({ id }) => id)
+	if (from === null || ids.length === 0) {
+		return
+	}
+	const to = dayAfter(from, delay)
+	const days = { from, to }
+	const target = listForDay(listState.items.filter(({ id }) => id !== source.id), to)
+	if (target && target.taskCount + ids.length > MAX_TASKS) {
+		showError(t('timetable', 'A list can have up to {count} tasks.', { count: MAX_TASKS }))
+		return
+	}
+	if (!target && !hasRoom()) {
+		return
+	}
+	attempt(async () => {
+		let targetId = target?.id
+		if (!targetId) {
+			const list = createTaskList({ name: dateName(noonOf(to), listState.items.map(({ name }) => name)) })
+			await listStore.create(list, { open: false })
+			targetId = list.id
+		} else if (target.archived) {
+			await listStore.update(targetId, (list) => {
+				const changed = { ...list }
+				delete changed.archived
+				return changed
+			})
+		}
+		// First the new place: if something fails in between, a task is there twice and not gone.
+		const moved = shownList.value
+		const added = await listStore.update(targetId, (list) => postponeTasks(moved, list, ids, days).target)
+		const removed = await changeList(source.id, (list) => postponeTasks(list, list, ids, days).source)
+		const entry = record(
+			ids.length === 1 ? t('timetable', 'Postpone task') : t('timetable', 'Postpone tasks'),
+			[changeStep(true, targetId, added), changeStep(true, source.id, removed)],
+		)
+		await updateShownList()
+		if (entry) {
+			showUndo(
+				ids.length === 1
+					? t('timetable', '"{name}" was postponed to {day}', { name: tasks[0].title, day: formatDay(to) }, PLAIN)
+					: t('timetable', '{count} tasks were postponed to {day}', { count: ids.length, day: formatDay(to) }, PLAIN),
+				() => undoEntry(entry),
+			)
+		}
+	})
 }
 
 /**
@@ -442,17 +727,19 @@ function saveTask(task) {
  *
  * @param {string} listId - ID of the list
  * @param {object[]} tasks - The tasks
+ * @param {string} [name] - What the user did, for undo
  */
-async function deleteTasks(listId, tasks) {
+async function deleteTasks(listId, tasks, name) {
 	dialog.value = null
 	const ids = tasks.map(({ id }) => id)
-	const before = shownList.value
-	if (await changeList(listId, (list) => removeTasks(list, ids))) {
+	const change = await changeList(listId, (list) => removeTasks(list, ids))
+	const entry = record(name ?? (tasks.length === 1 ? t('timetable', 'Delete task') : t('timetable', 'Delete tasks')), [changeStep(true, listId, change)])
+	if (entry) {
 		showUndo(
 			tasks.length === 1
 				? t('timetable', '"{name}" was deleted', { name: tasks[0].title }, PLAIN)
 				: t('timetable', '{count} tasks were deleted', { count: tasks.length }),
-			() => changeList(listId, (list) => restoreTasks(list, before, ids)),
+			() => undoEntry(entry),
 		)
 	}
 }
@@ -508,7 +795,8 @@ function saveTimetable(values) {
 	const { mode, timetable } = dialog.value
 	attemptAndClose(async () => {
 		if (mode === 'edit') {
-			await store.update(timetable.id, (current) => applyEdit(current, timetable, values))
+			const change = await store.update(timetable.id, (current) => applyEdit(current, timetable, values))
+			record(t('timetable', 'Edit timetable'), [changeStep(false, timetable.id, change)])
 		} else {
 			await store.create({ ...timetable, ...values })
 			wanted.value = 'timetable'
@@ -574,10 +862,12 @@ function load() {
 onMounted(() => {
 	load()
 	document.addEventListener('visibilitychange', refreshWhenVisible)
+	document.addEventListener('keydown', onUndoKey)
 	window.addEventListener('hashchange', openFromHash)
 })
 onBeforeUnmount(() => {
 	document.removeEventListener('visibilitychange', refreshWhenVisible)
+	document.removeEventListener('keydown', onUndoKey)
 	window.removeEventListener('hashchange', openFromHash)
 })
 
@@ -836,12 +1126,27 @@ const problemTexts = {
 						<h2 class="page__title">
 							{{ timetable.name }}
 						</h2>
-						<NcButton variant="primary" :aria-label="t('timetable', 'Add activity')" @click="addActivity()">
-							<template #icon>
-								<NcIconSvgWrapper :path="mdiPlus" />
-							</template>
-							{{ isMobile ? t('timetable', 'Add') : t('timetable', 'Add activity') }}
-						</NcButton>
+						<div class="page__actions">
+							<NcButton
+								v-for="{ key, icon, label, action, entry } in undoButtons"
+								:key="key"
+								variant="tertiary"
+								:aria-label="label"
+								:title="entry ? `${label}: ${entry.name}` : label"
+								:aria-description="entry?.name"
+								:disabled="!entry || undoing"
+								@click="action">
+								<template #icon>
+									<NcIconSvgWrapper :path="icon" />
+								</template>
+							</NcButton>
+							<NcButton variant="primary" :aria-label="t('timetable', 'Add activity')" @click="addActivity()">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiPlus" />
+								</template>
+								{{ isMobile ? t('timetable', 'Add') : t('timetable', 'Add activity') }}
+							</NcButton>
+						</div>
 					</header>
 					<p v-if="!hasActivities" class="page__hint">
 						{{ t('timetable', 'Select a time in the week to add your first activity.') }}
@@ -858,16 +1163,33 @@ const problemTexts = {
 						<h2 class="page__title">
 							{{ taskList.name }}
 						</h2>
+						<div class="page__actions">
+							<NcButton
+								v-for="{ key, icon, label, action, entry } in undoButtons"
+								:key="key"
+								variant="tertiary"
+								:aria-label="label"
+								:title="entry ? `${label}: ${entry.name}` : label"
+								:aria-description="entry?.name"
+								:disabled="!entry || undoing"
+								@click="action">
+								<template #icon>
+									<NcIconSvgWrapper :path="icon" />
+								</template>
+							</NcButton>
+						</div>
 					</header>
 					<TaskList
 						:key="taskList.id"
 						:list="shownList"
+						:day="namedDay(taskList)"
 						@add="addTask"
 						@complete="setDone"
-						@move="(id, place) => changeList(taskList.id, (list) => moveTask(list, id, place))"
+						@move="moveListTasks"
+						@postpone="postpone"
 						@edit="dialog = { type: 'task', listId: taskList.id, task: $event }"
-						@delete="deleteTasks(taskList.id, [$event])"
-						@clear="deleteTasks(taskList.id, $event)" />
+						@delete="deleteTasks(taskList.id, $event)"
+						@clear="deleteTasks(taskList.id, $event, t('timetable', 'Delete completed'))" />
 				</template>
 
 				<NcEmptyContent
@@ -993,6 +1315,13 @@ const problemTexts = {
 	/* Leaves room for the button that opens the navigation. */
 	padding-inline-start: calc(var(--default-clickable-area) + 4px);
 	margin-bottom: 8px;
+}
+
+.page__actions {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 4px;
 }
 
 .page__title {

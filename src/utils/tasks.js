@@ -96,7 +96,7 @@ export function formatDay(day, now = new Date()) {
 
 /**
  * @param {object} list - The list
- * @param {object} task - The task to add, or to replace if the ID exists
+ * @param {object} task - The task to replace, or to add at the top if the ID does not exist. The newest task is the one to see, also in a long list.
  * @return {object} The changed list
  */
 export function putTask(list, task) {
@@ -105,8 +105,71 @@ export function putTask(list, task) {
 		...list,
 		tasks: exists
 			? list.tasks.map((other) => other.id === task.id ? task : other)
-			: [...list.tasks, task],
+			: [task, ...list.tasks],
 	}
+}
+
+/** How long a task can be put off, as in the Apple clients */
+export const DELAYS = ['day', 'threeDays', 'week', 'month']
+
+/**
+ * @param {string} day - A day such as `2026-12-17`
+ * @return {Date} Noon of that day on the clock of the user
+ */
+export function noonOf(day) {
+	const [year, month, date] = day.split('-').map(Number)
+	return new Date(year, month - 1, date, 12)
+}
+
+/**
+ * The day to which a task of a list named after `day` goes. An older list counts as the one for
+ * yesterday, because nobody puts off a task to a day that is over.
+ *
+ * @param {string} day - The day of the list, such as `2026-12-17`
+ * @param {string} delay - One of `DELAYS`
+ * @param {Date} now - The current time
+ * @return {string} The new day
+ */
+export function dayAfter(day, delay, now = new Date()) {
+	const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)
+	const start = noonOf(day) > yesterday ? noonOf(day) : yesterday
+	const [year, month, date] = [start.getFullYear(), start.getMonth(), start.getDate()]
+	if (delay === 'month') {
+		// January 31 goes to the last day of February, not to March.
+		const last = new Date(year, month + 2, 0, 12).getDate()
+		return localDay(new Date(year, month + 1, Math.min(date, last), 12))
+	}
+	return localDay(new Date(year, month, date + { day: 1, threeDays: 3, week: 7 }[delay], 12))
+}
+
+/**
+ * Moves open tasks to the top of another list. What was due on the day of the old list is due on
+ * the new one. A later date is a real one, and stays.
+ *
+ * @param {object} source - The list of the tasks
+ * @param {object} target - The list where they go
+ * @param {string[]} ids - IDs of the tasks
+ * @param {{from: string, to: string}} days - The days of both lists
+ * @return {{source: object, target: object}} Both lists, changed
+ */
+export function postponeTasks(source, target, ids, { from, to }) {
+	const tasks = source.tasks
+		.filter(({ id, completedAt }) => ids.includes(id) && completedAt === null)
+		.map((task) => task.due !== null && task.due <= from ? { ...task, due: to } : task)
+	const moved = tasks.map(({ id }) => id)
+	return {
+		source: removeTasks(source, moved),
+		target: tasks.toReversed().reduce(putFirst, target),
+	}
+}
+
+/**
+ * @param {object} list - The list
+ * @param {object} task - The task to put at the top, also if the list has it already
+ * @return {object} The changed list
+ */
+export function putFirst(list, task) {
+	return { ...list, tasks: [task, ...list.tasks.filter(({ id }) => id !== task.id)] }
 }
 
 /**
@@ -170,4 +233,37 @@ export function completeTask(list, id, completedAt) {
 			? { ...task, completedAt: completedAt && (task.completedAt ?? completedAt) }
 			: task),
 	}
+}
+
+/**
+ * @param {object} list - A list
+ * @param {string} taskId - ID of one of its tasks
+ * @return {{after: ?string, before: ?string}} Where the task is
+ */
+export function placeOf(list, taskId) {
+	const index = list.tasks.findIndex(({ id }) => id === taskId)
+	return { after: list.tasks[index - 1]?.id ?? null, before: list.tasks[index + 1]?.id ?? null }
+}
+
+/**
+ * @param {object} list - The list
+ * @param {{id: string, place: {after: ?string, before: ?string}}[]} moves - Moves of tasks, in this order
+ * @return {object} The changed list
+ */
+export function applyMoves(list, moves) {
+	return moves.reduce((result, { id, place }) => moveTask(result, id, place), list)
+}
+
+/**
+ * @param {object} list - The list before the moves
+ * @param {{id: string, place: object}[]} moves - Moves of tasks, in this order
+ * @return {{id: string, place: object}[]} The moves that undo them, in the opposite order
+ */
+export function movesBack(list, moves) {
+	const back = []
+	moves.reduce((result, { id, place }) => {
+		back.unshift({ id, place: placeOf(result, id) })
+		return moveTask(result, id, place)
+	}, list)
+	return back
 }

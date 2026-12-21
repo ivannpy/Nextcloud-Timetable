@@ -51,8 +51,13 @@ borrados y no se deshace desde la app.
 
 Lo que dice la guía común en «Listas» vale aquí. Además:
 
-- **Menú de la tarea («…»):** Subir, Bajar, Mover al principio, Mover al final y Eliminar. Con una sola tarea abierta, o en una completada, solo queda Eliminar, y se muestra directamente como un icono de papelera.
-- **Clic en el título:** abre el formulario de la tarea, que también tiene Eliminar.
+- **Menú de la tarea («…»):** en una lista con nombre de fecha, primero «Editar», luego «Posponer» con 1 día, 3 días, 1 semana y 1 mes, cada uno con la fecha a la que va; luego Subir, Bajar, Mover al principio, Mover al final y Eliminar. En una completada quedan Editar y Eliminar. El menú siempre es «…», aunque tenga una sola acción.
+- **Posponer:** la tarea va arriba de la lista de ese día, que se crea si no existe, y el aviso de abajo permite deshacerlo.
+- **Tareas nuevas:** van arriba de la lista.
+- **Deshacer y rehacer:** dos botones junto al título, también en los horarios, y Ctrl+Z / Ctrl+Mayús+Z (Cmd en Mac). Deshacen cualquier cambio del contenido; crear, eliminar y archivar horarios o listas no.
+- **Selección, como en macOS:** un clic selecciona la tarea (fondo de color primario claro); Ctrl o Cmd agrega otra y Mayús las de en medio. Esc quita la selección. En pantallas táctiles, tocar abre la tarea como en iOS.
+- **Abrir una tarea:** doble clic, Enter o «Editar» en su menú abren el formulario, que también tiene Eliminar.
+- **Menú con varias seleccionadas:** el «…» de una seleccionada, o el clic derecho, dice «N tareas seleccionadas» y actúa sobre todas: Completar o Reabrir tareas, Posponer, mover y Eliminar. Arrastrar y Alt+flechas también las mueven juntas.
 - **Eliminar una tarea no pregunta:** se puede deshacer en el aviso que aparece abajo.
 - **Completadas:** «Eliminar completadas» aparece al abrir la sección, y también se puede deshacer.
 
@@ -86,6 +91,8 @@ Los comunes están en la guía común. Estos solo existen aquí:
 | Grupo «Archivados» | `mdiArchiveOutline` | – |
 | Subir, bajar una tarea | `mdiArrowUp`, `mdiArrowDown` | – |
 | Al principio, al final | `mdiArrowCollapseUp`, `mdiArrowCollapseDown` | – |
+| Posponer | `mdiCalendarArrowRight` | `calendar.badge.clock` |
+| Deshacer, rehacer | `mdiUndo`, `mdiRedo` | – |
 | Eliminar completadas | `mdiDeleteSweep` | – |
 | Mostrar u ocultar completadas | `mdiChevronRight`, `mdiChevronDown` | – |
 | Lista sin tareas abiertas | `mdiCheckAll` | – |
