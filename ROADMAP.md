@@ -9,7 +9,7 @@ Qué tiene la app Horario (*Timetable*) para Nextcloud hoy y hacia dónde puede 
 La primera parte es un hecho; la segunda son **propuestas**, no promesas: cada
 una se decide, se diseña y se documenta antes de escribir código.
 
-Versión actual: **0.6.0** (20 de diciembre de 2026). El detalle de cada versión
+Versión actual: **0.7.0** (20 de diciembre de 2026). El detalle de cada versión
 está en el [CHANGELOG](CHANGELOG.md), y lo que hace la app para quien la usa, en
 [funcionalidades.md](docs/funcionalidades.md). Los clientes nativos tienen su
 propia [hoja de ruta](../Nextcloud-Timetable-Clients/ROADMAP.md), con las mismas
@@ -50,6 +50,8 @@ Reglas que valen para todo lo de abajo:
 - Widget del panel «Próximas actividades», también en las apps móviles de
   Nextcloud (0.1).
 - La semana tiene las 24 horas y abre en las que usa el horario (0.6).
+- Deshacer y rehacer cualquier cambio de un horario o una lista, con botones junto
+  al título o Ctrl/Cmd+Z, como en los clientes Apple (0.7).
 
 ### Listas de tareas ✅
 
@@ -66,6 +68,9 @@ Reglas que valen para todo lo de abajo:
   de otro día (0.3).
 - Mover tareas arrastrando, con el menú o con Alt y las flechas, con el mismo orden
   en otras apps (`X-APPLE-SORT-ORDER`) (0.4).
+- Posponer tareas 1 día, 3 días, 1 semana o 1 mes en listas con nombre de fecha;
+  las tareas nuevas van arriba; seleccionar varias tareas y actuar sobre todas,
+  como en macOS (0.7).
 
 ### Apariencia ✅
 

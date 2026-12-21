@@ -9,7 +9,7 @@ section says how a client finds out whether the server has it. "Must" marks what
 client has to do to keep working or to not lose data. The details are in
 [docs/api.md](docs/api.md) and [docs/format.md](docs/format.md).
 
-## [Unreleased]
+## 0.7.0 - 2026-12-20
 
 ### Added
 

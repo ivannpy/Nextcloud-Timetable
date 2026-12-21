@@ -80,7 +80,7 @@ El diagrama usa nombres en español. Los del archivo están en
 | Agregar | Con el botón, o con un clic en un hueco. El hueco propone una hora que no pisa la siguiente actividad. |
 | Editar | Con un clic en el bloque: nombre, color, notas y todos sus días y horas. |
 | Mover | Arrastrando el bloque a otro día u hora. Conserva su duración y se ajusta a cuartos de hora. Escape cancela. |
-| Deshacer | Después de mover o eliminar una actividad. |
+| Deshacer y rehacer | Cualquier cambio: agregar, editar, mover o eliminar actividades y editar el horario. Con los botones junto al título o Ctrl/Cmd+Z y Ctrl/Cmd+Mayús+Z. |
 | Actividades simultáneas | Se reparten el ancho del día. |
 | Actividades sin hora | Salen debajo de la semana, en «Sin hora». |
 | Hora actual | Una línea roja en la columna de hoy. |
@@ -91,10 +91,12 @@ El diagrama usa nombres en español. Los del archivo están en
 | Función | Detalle |
 | --- | --- |
 | Crear | Con un clic. La lista recibe como nombre la fecha de hoy y se puede renombrar. |
-| Tareas | Título, notas y fecha límite opcional. Las vencidas muestran la fecha en rojo. |
+| Tareas | Título, notas y fecha límite opcional. Una tarea nueva va arriba. Las vencidas muestran la fecha en rojo. |
 | Completar | Con la casilla. Las completadas pasan a una sección plegable, la última primero. |
-| Mover | Arrastrando, con el menú de la tarea o con Alt y las flechas. Solo las abiertas. |
-| Deshacer | Después de eliminar una o varias tareas. Vuelven a su sitio. |
+| Seleccionar | Un clic selecciona; Ctrl o Cmd agrega una y Mayús las de en medio. El menú o el clic derecho actúa sobre todas. Doble clic o Enter abre la tarea; en pantallas táctiles, tocarla. |
+| Mover | Arrastrando, con el menú de la tarea o con Alt y las flechas, también varias a la vez. Solo las abiertas. |
+| Posponer | En una lista que se llama como un día: 1 día, 3 días, 1 semana o 1 mes. La tarea va arriba de la lista de ese día, que se crea si no existe. |
+| Deshacer y rehacer | Cualquier cambio de la lista: agregar, completar, editar, mover, posponer o eliminar tareas y renombrar la lista. |
 | Orden de las listas | Por fecha, por nombre o por último cambio. Una lista que se llama como un día se ordena por ese día. |
 | Otras apps | Si se activa en los ajustes, cada lista es también un calendario de tareas por CalDAV, por ejemplo para Nextcloud Tasks. Viene apagado, porque entonces la app Calendario también las muestra. |
 
